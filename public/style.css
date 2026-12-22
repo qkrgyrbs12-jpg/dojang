@@ -93,6 +93,43 @@ input[type=checkbox]:checked::after{transform:none}
 .keep{color:var(--soft);font-size:.9rem;margin-top:.7rem}
 main:has(.sheet-top){width:min(100% - 2.5rem,50rem)}
 
+/* 말 맞대기: 쪽지 한 장이 말 한 마디. 도장이 결과다 */
+.slips{display:grid;gap:.9rem}
+.slip{position:relative;background:var(--sheet);border:1px solid var(--ink);border-top-width:3px;padding:1rem 6.6rem 1.05rem 1.1rem;min-height:7.4rem}
+.slip .who{font-size:.9rem;color:var(--soft);font-weight:600}
+.slip .who a{color:var(--ink)}
+.slip blockquote{margin:.35rem 0 .6rem;font-size:1.06rem;line-height:1.55}
+.slip mark{background:none;color:inherit;font-weight:800;box-shadow:inset 0 -.5em var(--cell)}
+.slip[data-mark="다름"] mark{box-shadow:inset 0 -.5em #F0CFC8}
+.slip .filed{font-weight:650}.slip .filed b{color:var(--soft);font-weight:650;margin-right:.4rem}
+.slip .gap{font-size:.94rem;color:var(--soft)}
+.slip .next{margin-top:.6rem;font-weight:750}
+.mark2{position:absolute;right:.95rem;top:1rem;width:5rem;height:5rem;border-radius:50%;display:grid;place-items:center;text-align:center;font-weight:800;font-size:.98rem;line-height:1.15;color:var(--soft);border:1.5px solid var(--line);transform:rotate(-9deg)}
+.slip[data-mark="다름"] .mark2{color:var(--seal);border:3.5px solid var(--seal);outline:1px solid var(--seal);outline-offset:-8px;font-size:1.18rem}
+.talk .slip .mark2{animation:press2 .48s var(--ease)}
+@keyframes press2{0%{opacity:0;transform:rotate(-3deg) scale(1.75);filter:blur(3px)}55%{opacity:1;transform:rotate(-9deg) scale(.95);filter:none}100%{transform:rotate(-9deg)}}
+.first{margin-top:1.5rem}.first h2{font-size:1.08rem;line-height:1.45;margin-bottom:.7rem;text-wrap:pretty}
+.first+.to{margin-top:.35rem}
+.talk{padding:1.4rem 0 2.6rem}
+.talk h1{font-size:clamp(1.75rem,4.4vw,2.7rem)}
+.talk form{margin-top:1.3rem}.talk label{display:block;font-weight:750;margin-bottom:.4rem}
+.talk select{width:100%;height:2.9rem;background:var(--sheet);border:1px solid var(--line);border-radius:var(--r);padding:0 .8rem}
+.mic{display:block;width:100%;min-height:5.2rem;margin-top:1.1rem;background:var(--seal);border-color:var(--seal);color:var(--sheet);font-size:1.45rem;font-weight:800}
+.mic:hover{background:#A82615;border-color:#A82615}
+.hearing .mic{background:var(--ink);border-color:var(--ink)}
+.live{min-height:1.65rem;margin-top:.6rem;font-size:1.06rem;color:var(--soft)}.live:empty{display:none}
+.hearing .live:empty{display:block}.hearing .live:empty::before{content:"듣고 있습니다"}
+.mic-note,.nomic{margin-top:.7rem;color:var(--soft);font-size:.92rem}
+.type div{display:grid;grid-template-columns:1fr auto;gap:.5rem}
+.type textarea{background:var(--sheet);border:1px solid var(--line);border-radius:var(--r);padding:.6rem .8rem;resize:vertical;min-height:4rem;min-width:0;width:100%}
+.type textarea:hover{border-color:var(--ink)}
+.state{min-height:1.65rem;margin:.5rem 0;color:#A82615;font-weight:600}
+.after{display:flex;flex-wrap:wrap;gap:.5rem 1.2rem;align-items:center;margin-top:1rem}.after a{display:flex;align-items:center;min-height:2.75rem;font-weight:700}
+main:has(.talk){width:min(100% - 2.5rem,44rem)}
+.list.week-said h2{margin-top:0;font-size:clamp(1.35rem,3vw,1.8rem)}.week-said{border-top:2px solid var(--ink)}
+.week-said .lead{margin:.6rem 0 1.2rem}.week-said details{margin-top:1.2rem}.week-said summary{min-height:2.75rem;padding:.6rem 0;font-weight:700;cursor:pointer}
+.told{padding:1.7rem 0 .2rem}.told h3{font-size:1.16rem;margin-bottom:.4rem}.told p{font-size:.95rem}.told .slips{margin-top:.9rem}.told .slip p{margin-top:0}.told .slip .next{margin-top:.6rem;font-size:1rem}
+
 /* 찾은 사실: 인주색 면. 칸 하나가 브랜드 하나 */
 .claim{background:var(--seal);color:var(--sheet);padding:clamp(1.5rem,3.4vw,2.6rem)}
 .claim h2{font-size:clamp(1.5rem,2.7vw,2.15rem);font-weight:550;line-height:1.36;text-wrap:pretty}
@@ -168,7 +205,7 @@ button[aria-busy]{opacity:.7;cursor:progress}
   .rows li,.rows li:not(:has(.ai)){grid-template-columns:1fr}
   .brands small{font-size:.8rem}
 }
-@media (max-width:22rem){.won input{width:6.4rem}.find{grid-template-columns:1fr}}
+@media (max-width:22rem){.slip{padding-right:5.6rem}.mark2{width:4.3rem;height:4.3rem;right:.7rem}.won input{width:6.4rem}.find{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media print{
   @page{margin:14mm}
@@ -176,6 +213,7 @@ button[aria-busy]{opacity:.7;cursor:progress}
   .bar,.slow,.stale,.tools,.keep,.same,.sheet-top,.skip{display:none!important}
   main,main:has(.sheet-top){width:100%}
   .paper{border-width:1px 0 0;margin:0;padding:.8rem 0;background:none}.paper+.paper{break-before:page;margin:0}
+  .slip{break-inside:avoid}.told>p{display:none}.told:not(:has(.slip)){display:none}
   .asks li,.hear,.sign{break-inside:avoid}.asks li{padding:.8rem 0}
   .asks textarea{min-height:2.2rem}::placeholder{color:transparent}
   .foot{padding:.6rem 0 0}

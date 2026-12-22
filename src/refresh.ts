@@ -29,7 +29,9 @@ export async function refresh(env: Env, deps: { fetch: Fetch; sleep: (ms: number
 
   const stored = await env.KV.get('gen');
   const old = stored ? (JSON.parse(stored) as GenData) : null;
-  if (old && old.week >= week) return 'same';
+  // 말 토막(claims) 없이 저장된 같은 주는 한 번 다시 읽는다. 그때 지난 측정은 그대로 둔다.
+  const full = !!old && old.questions.every((q) => q.claims);
+  if (old && old.week >= week && full) return 'same';
 
   await deps.sleep(GAP_MS);
   const list = await call<{ questions: { slug: string; status: string; region_id: string | null }[] }>(`/categories/${CATEGORY}/questions`);
@@ -41,6 +43,6 @@ export async function refresh(env: Env, deps: { fetch: Fetch; sleep: (ms: number
     await deps.sleep(GAP_MS);
     questions.push(questionFrom(await call(`/questions/${encodeURIComponent(slug)}/results`, { week })));
   }
-  await env.KV.put('gen', JSON.stringify({ week, questions, ...(old ? { prev: namedIn(old) } : {}) } satisfies GenData));
+  await env.KV.put('gen', JSON.stringify({ week, questions, ...(old && old.week < week ? { prev: namedIn(old) } : old?.prev ? { prev: old.prev } : {}) } satisfies GenData));
   return 'updated';
 }

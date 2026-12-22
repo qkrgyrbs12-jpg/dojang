@@ -1,4 +1,6 @@
-import type { GenQuestion } from './types.ts';
+// @ts-expect-error 브라우저와 같이 쓰는 순수 JS
+import { claimsIn } from '../public/say.js';
+import type { Claim, GenQuestion } from './types.ts';
 
 const BASE = 'https://www.genrank.com/api/v2';
 
@@ -8,7 +10,7 @@ interface Result {
   question: { slug: string; text: string };
   models: { model_id: string }[];
   entities: { id: string; slug: string; name: string }[];
-  responses: { entities: { id: string }[]; citations: { domain: string }[] }[];
+  responses: { model_id: string; response_text?: string; entities: { id: string }[]; citations: { domain: string }[] }[];
   cells_4w: { cells: { model_id: string; entity_id: string; trials: number; mentions: number }[] };
 }
 
@@ -18,7 +20,13 @@ export async function get<T>(path: string, key: string, fetchFn: Fetch, params: 
   return (await res.json()) as T;
 }
 
-/** 답변 본문은 버리고 센 값만 남긴다. */
+/** AI 가 줄여 부르거나 다른 표기로 부르는 이름 */
+const ALIAS: Record<string, string[]> = { 한솥도시락: ['한솥'], 메가커피: ['메가MGC커피', '메가엠지씨커피'] };
+
+const BY: [RegExp, string][] = [[/naver-ai-mode/, '네이버 AI탭'], [/naver-ai-overview/, '네이버 AI 브리핑'], [/google-ai-overview/, '구글 AI 개요'], [/claude/, 'Claude'], [/gemini/, 'Gemini'], [/gpt/, 'ChatGPT']];
+const by = (id: string) => BY.find(([r]) => r.test(id))?.[1] ?? id.split('/').at(-1)!;
+
+/** 답변 본문은 버리고, 센 값과 「브랜드의 숫자를 댄 한 토막」만 남긴다. */
 export function questionFrom(raw: unknown): GenQuestion {
   const r = raw as Result;
   if (!r?.question || !Array.isArray(r.cells_4w?.cells)) throw new Error('GenRank 질문 응답 모양이 다름');
@@ -52,6 +60,7 @@ export function questionFrom(raw: unknown): GenQuestion {
     text: r.question.text,
     services: r.models.length,
     brands,
+    claims: r.responses.flatMap((a) => (claimsIn(a.response_text ?? '', r.entities.map((e) => ({ slug: e.slug, names: [e.name, ...(ALIAS[e.slug] ?? [])] }))) as Omit<Claim, 'by'>[]).map((c) => ({ ...c, by: by(a.model_id) }))),
     sources: [...seen].map(([domain, answers]) => ({ domain, answers })).sort((a, b) => b.answers - a.answers),
   };
 }

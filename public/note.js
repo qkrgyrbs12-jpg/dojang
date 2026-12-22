@@ -1,3 +1,5 @@
+import { slips, start as startSay } from './say.js';
+
 /** 「3,000」「3000만」「1억 2천」을 만원으로. 읽을 수 없으면 null */
 export function parseManwon(s) {
   const t = String(s).replace(/[,\s]/g, '').replace(/원$/, '');
@@ -56,6 +58,8 @@ function start() {
     del(k) { try { localStorage.removeItem(k); } catch { this.ok = false; } },
   };
 
+  startSay(store);
+
   // 느리거나 끊겼을 때: 다음 쪽이 열릴 때까지 시간을 재서 알린다
   const slow = $('#slow'); let timer;
   const quiet = () => { clearInterval(timer); slow.hidden = true; slow.textContent = ''; $$('[aria-busy]').forEach((b) => b.removeAttribute('aria-busy')); };
@@ -76,7 +80,7 @@ function start() {
     let keys = []; try { keys = Object.keys(localStorage).filter((k) => k.startsWith('dojang:')); } catch { /* 저장을 막아 둔 브라우저 */ }
     for (const k of keys) {
       const slug = k.slice(7), v = store.get(k);
-      if (!Object.entries(v).some(([f, x]) => f[0] !== '_' && x)) continue;
+      if (!v._told?.length && !Object.entries(v).some(([f, x]) => f[0] !== '_' && x)) continue;
       const li = document.createElement('li'), a = document.createElement('a'), s = document.createElement('small');
       a.href = '/b/' + encodeURIComponent(slug); a.textContent = v._name || slug; s.textContent = progress(v, mine.dataset.week, came, left, slug);
       li.append(a, s); $('ul', mine).append(li); mine.hidden = false;
@@ -135,10 +139,11 @@ function start() {
       else if (!left) note.textContent = '물을 것을 다 물었습니다. 답은 정보공개서 원문과 한 번 더 맞춰 보세요.';
       else note.innerHTML = note.dataset.was;
     };
-    const fill = () => { const v = store.get(key); for (const f of fields) { if (f.type === 'checkbox') f.checked = v[f.dataset.k] === true; else f.value = typeof v[f.dataset.k] === 'string' ? v[f.dataset.k] : ''; } draw(); };
+    const told = $('[data-told]', p);
+    const fill = () => { const v = store.get(key); told.innerHTML = (Array.isArray(v._told) ? v._told : []).flatMap((t) => slips(t, JSON.parse(told.dataset.told))).join(''); for (const f of fields) { if (f.type === 'checkbox') f.checked = v[f.dataset.k] === true; else f.value = typeof v[f.dataset.k] === 'string' ? v[f.dataset.k] : ''; } draw(); };
     fill();
     p.addEventListener('input', () => {
-      store.set(key, { ...Object.fromEntries(fields.map((f) => [f.dataset.k, f.type === 'checkbox' ? f.checked : f.value])), _name: p.dataset.name, _week: p.dataset.week, _total: checks.length });
+      store.set(key, { _told: store.get(key)._told, ...Object.fromEntries(fields.map((f) => [f.dataset.k, f.type === 'checkbox' ? f.checked : f.value])), _name: p.dataset.name, _week: p.dataset.week, _total: checks.length });
       if (!store.ok) say('이 브라우저에는 저장할 수 없습니다. 닫기 전에 인쇄해 두세요.');
       draw();
     });

@@ -12,11 +12,28 @@ export interface GenBrand {
   weekSources: string[];
 }
 
+/** AI 답변이 브랜드를 대며 한 말 가운데 공시와 맞댈 수 있는 숫자 하나. public/say.js 의 claimsIn 이 만든다 */
+export interface Claim {
+  slug: string;
+  k: 'sales' | 'cost' | 'stores';
+  /** 만원 또는 곳 */
+  v: number;
+  per?: 'm' | 'y';
+  one?: boolean;
+  yr?: string;
+  /** 숫자 앞, 숫자, 숫자 뒤. 답변 전체는 저장하지 않는다 */
+  q: [string, string, string];
+  /** 말한 AI 서비스 */
+  by: string;
+}
+
 export interface GenQuestion {
   slug: string;
   text: string;
   services: number;
   brands: GenBrand[];
+  /** 예전에 저장한 자료에는 없다 */
+  claims?: Claim[];
   /** 이번 주 답변이 댄 출처 도메인과 그 답변 수 */
   sources: { domain: string; answers: number }[];
 }

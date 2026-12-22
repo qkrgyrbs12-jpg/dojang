@@ -47,7 +47,7 @@ export async function handle(req: Request, env: Env, now = Date.now()): Promise<
   function route(d: P.Data): Response {
 
   if (a === 'sitemap.xml') {
-    const paths = ['/', '/gap', '/week', '/c/', '/how', ...P.kinds(d).map(([k]) => `/c/${encodeURIComponent(k)}`), ...d.gen.questions.map((q) => `/q/${q.slug}`),
+    const paths = ['/', '/say', '/gap', '/week', '/c/', '/how', ...P.kinds(d).map(([k]) => `/c/${encodeURIComponent(k)}`), ...d.gen.questions.map((q) => `/q/${q.slug}`),
       ...new Set(d.gen.questions.flatMap((q) => q.brands.map((x) => x.slug)).filter((s) => d.ftc[s]).map((s) => `/b/${encodeURIComponent(s)}`))];
     return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map((p) => `<url><loc>${url.origin}${p}</loc><lastmod>${d.gen.week}</lastmod></url>`).join('')}</urlset>`, { headers: { 'content-type': 'application/xml; charset=utf-8' } });
   }
@@ -57,6 +57,7 @@ export async function handle(req: Request, env: Env, now = Date.now()): Promise<
   if (a === 'b' && b) return out(P.brand(d, b));
   if (a === 'c') return out(b ? P.kind(d, b) : P.kindIndex(d));
   if (a === 'q' && b) return out(P.question(d, b));
+  if (a === 'say' && parts.length === 1) return out(P.say(d, url.searchParams.get('b')));
   if (a === 'how' && !b) return out(P.how(d));
   if (a === 'gap' && parts.length === 1) return out(P.gap(d));
   if (a === 'week' && parts.length === 1) return out(P.week(d));
