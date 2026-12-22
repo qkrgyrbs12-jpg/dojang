@@ -36,6 +36,19 @@ test('이름이 빠진 문장, 견준 차이, 업종 평균은 버린다', () =>
     assert.deepEqual(claimsIn(s, names), [], s);
 });
 
+test('어느 해 숫자인지 다르면 다르다고 하지 않는다', () => {
+  const g = { ...f, stores: 54, avg: 1200000 };
+  const line = '목동버거: 2023년 무렵 자료 기준으로 월평균매출 5,111만원으로 1위였습니다. 가맹점이 24개 정도로 적어서 높게 잡힌 결과입니다.';
+  const got = claimsIn(line, names);
+  assert.equal(got.length, 2);
+  for (const c of got) { const m = match(c, g); assert.equal(m.mark, '없음'); assert.match(m.ask, /어느 해/); }
+  const [t] = claimsIn('목동버거 가맹점이 326개로 집계된 자료가 있습니다(시기가 다른 자료라 순위는 바뀔 수 있어요).', names);
+  assert.equal(match(t, { ...f, stores: 492 }).mark, '없음');
+  assert.equal(match({ k: 'sales', v: 41287, per: 'y', yr: '2025' }, { ...f, avg: 388440 }).mark, '없음', '공시한 해와 실적 해가 헷갈리는 말');
+  assert.equal(match({ k: 'stores', v: 326, yr: '2024' }, { ...f, stores: 492 }).mark, '다름');
+  assert.equal(match({ k: 'stores', v: 6, yr: '2025' }, f).mark, '같음');
+});
+
 test('공시와 맞댄 결과와 되물을 말', () => {
   const m = match({ k: 'sales', v: 5000, per: 'm', one: true }, f);
   assert.equal(m.mark, '다름'); assert.equal(stampText(m), '3.8배'); assert.match(m.filed, /한 달 1,310만원/); assert.match(m.ask, /나머지 매장/);

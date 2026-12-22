@@ -265,7 +265,7 @@ export function say(d: Data, slug: string | null): Page {
 ${talk.length ? html`<p class="lead">AI가 브랜드 이름과 숫자를 같이 댄 말 ${n(talk.length)}번 가운데 <strong>${n(off.length)}번이 공시와 달랐습니다.</strong></p>
 <ul class="slips">${off.map((x) => slipOf(d, x))}</ul>
 ${ok.length ? html`<details><summary>공시와 같거나 비슷한 말 ${n(ok.length)}번</summary><ul class="slips">${ok.map((x) => slipOf(d, x))}</ul></details>` : ''}` : html`<p>이번 주에는 브랜드 이름과 숫자를 같이 댄 말이 없었습니다.</p>`}
-<p class="src">AI 답변: ${d.gen.questions.filter((q) => talk.some((x) => x.q === q)).map((q, i) => html`${i ? ', ' : ''}<a href="${GR}/q/${q.slug}">${q.text}</a>`)}, ${day(d.gen.week)} 측정, GenRank.com. 차이가 5% 안이면 비슷하다고 봅니다. 한 달 매출은 공시의 연평균을 12로 나눈 값입니다. 공시에는 앞 해 실적이 들어 있어 그 뒤에 달라졌을 수 있습니다. 다르다고 거짓말이라는 뜻은 아니니 근거를 물어보세요.</p></section>`,
+<p class="src">AI 답변: ${d.gen.questions.filter((q) => talk.some((x) => x.q === q)).map((q, i) => html`${i ? ', ' : ''}<a href="${GR}/q/${q.slug}">${q.text}</a>`)}, ${day(d.gen.week)} 측정, GenRank.com. 차이가 5% 안이면 비슷하다고 봅니다. 공시와 어긋나는데 어느 해 숫자인지 다르거나 분명하지 않은 말은 뺐습니다. 한 달 매출은 공시의 연평균을 12로 나눈 값입니다. 공시에는 앞 해 실적이 들어 있어 그 뒤에 달라졌을 수 있습니다. 다르다고 거짓말이라는 뜻은 아니니 근거를 물어보세요.</p></section>`,
   };
 }
 

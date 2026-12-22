@@ -21,6 +21,8 @@ export interface Claim {
   per?: 'm' | 'y';
   one?: boolean;
   yr?: string;
+  /** 시기가 다른 자료라고 스스로 밝힌 말 */
+  old?: boolean;
   /** 숫자 앞, 숫자, 숫자 뒤. 답변 전체는 저장하지 않는다 */
   q: [string, string, string];
   /** 말한 AI 서비스 */

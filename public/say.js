@@ -82,6 +82,8 @@ function spots(line, brands) {
 }
 
 /** AI 답변 하나에서 어느 브랜드의 숫자인지 분명한 말만. 이름이 빠진 문장은 버린다. */
+const OLD = /시기가 다르|시기가 다른|시점이 다르|시점이 다른|무렵|오래된 자료|예전 자료/;
+
 export function claimsIn(answer, brands) {
   const out = []; let section = null;
   for (const raw of String(answer).split('\n')) {
@@ -96,10 +98,12 @@ export function claimsIn(answer, brands) {
       if (!slug || c.v <= 0 || (c.k === 'sales' && c.v > 1e6)) continue;
       const s0 = Math.max(0, ...[...line.slice(0, c.at).matchAll(/[.!?]\s|\s\|\s/g)].map((m) => m.index + m[0].length));
       const rest = line.slice(c.at + c.len), e = /[.!?](?:\s|$)|\s\|/.exec(rest), s1 = c.at + c.len + (e ? e.index : rest.length);
-      const yr = /(20\d\d)년/.exec(line.slice(s0, s1))?.[1] ?? null;
+      // 해를 문장 밖에서 말했으면 같은 줄의 것을 쓴다. 「시기가 다른 자료」는 견주지 않는다
+      const yr = (/(20\d\d)년/.exec(line.slice(s0, s1)) ?? /(20\d\d)년/.exec(line))?.[1] ?? null, old = OLD.test(line);
       if (out.some((o) => o.slug === slug && o.k === c.k && o.v === c.v)) continue;
-      const a = Math.max(s0, c.at - 46), z = Math.min(s1, c.at + c.len + 26);
-      out.push({ slug, k: c.k, v: c.v, ...(c.per ? { per: c.per } : {}), ...(c.one ? { one: true } : {}), ...(yr ? { yr } : {}), q: [(a > s0 ? '…' : '') + line.slice(a, c.at), line.slice(c.at, c.at + c.len), line.slice(c.at + c.len, z) + (z < s1 ? '…' : '')] });
+      const tag = /^[^:|]{1,14}:\s*/.exec(line.slice(s0, mine?.at ?? s0)); // 「소형 수제버거: 목동버거는」의 앞머리
+      const a = Math.max(s0 + (tag?.[0].length ?? 0), c.at - 46), z = Math.min(s1, c.at + c.len + 26);
+      out.push({ slug, k: c.k, v: c.v, ...(c.per ? { per: c.per } : {}), ...(c.one ? { one: true } : {}), ...(yr ? { yr } : {}), ...(old ? { old: true } : {}), q: [(a > s0 + (tag?.[0].length ?? 0) ? '…' : '') + line.slice(a, c.at), line.slice(c.at, c.at + c.len), line.slice(c.at + c.len, z) + (z < s1 ? '…' : '')] });
     }
   }
   return out;
@@ -137,13 +141,16 @@ export function match(c, f) {
     if (f[c.k] === null || f[c.k] === undefined) return none('공시에서 가맹점 현황을 찾지 못했습니다.', '정보공개서의 가맹점 현황을 보여 줄 수 있나요?');
     base = f[c.k]; unit = cnt; filed = `${cnt(base)} (${when})`;
     [more, less] = {
-      stores: ['공시 뒤에 늘어난 매장은 어디이고, 그사이 끝난 매장은 몇 곳인가요?', '공시보다 줄어든 매장은 어떤 이유로 끝났나요?'],
+      stores: ['공시 뒤에 늘어난 매장은 어디이고, 그사이 끝난 매장은 몇 곳인가요?', '공시보다 적은 이유는 무엇이고, 언제 센 숫자인가요?'],
       opened: ['공시보다 많이 연 매장의 이름을 알 수 있나요?', '새로 연 매장이 줄어든 이유는 무엇인가요?'],
       gone: ['끝난 매장이 공시보다 늘어난 이유는 무엇인가요?', `공시에는 끝난 곳이 ${cnt(base)}인데, 그 매장들은 왜 끝났나요?`],
     }[c.k];
   }
   const gap = c.v - base, off = Math.abs(gap);
   if (off <= Math.max(base * .05, unit === cnt && c.v ? 2 : 0)) return { mark: '같음', filed, ask: '', times: 1, near: off > base * .005, gap: off > base * .005 ? '공시와 비슷합니다.' : '공시와 같습니다.' };
+  // 공시와 같은 해의 숫자라고 볼 수 없으면 다르다고 하지 않는다. 비용은 공시한 해, 나머지는 그 앞 해가 기준이다
+  const year = Number(c.k === 'cost' ? f.costYr : f.yr - 1);
+  if (c.old || (c.yr && Number(c.yr) !== year)) return { mark: '없음', filed, ask: '그 숫자는 어느 해, 어떤 자료의 것인가요?', times: null, gap: c.yr ? `말한 숫자는 ${c.yr}년 것이라 공시와 해가 다를 수 있습니다.` : '말한 숫자와 공시의 해가 다를 수 있습니다.' };
   return { mark: '다름', filed, ask: gap > 0 ? more : less, times: base > 0 && c.v > 0 ? c.v / base : null, gap: `공시보다 ${unit(Math.abs(gap))} ${gap > 0 ? '많습니다' : '적습니다'}.` };
 }
 
@@ -154,12 +161,12 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 
 /** 쪽지 한 장. 서버와 브라우저가 같은 것을 쓴다. head 는 이미 만든 HTML */
 export function slip(c, f, head, tag = 'li') {
-  const m = match(c, f), old = c.yr && f.yr && Number(c.yr) !== Number(f.yr) - 1 ? ` 말한 쪽은 ${c.yr}년 숫자라고 했습니다.` : '';
-  return `<${tag} class="slip" data-mark="${m.mark}"><p class="who">${head}</p><blockquote>${esc(c.q[0])}<mark>${esc(c.q[1])}</mark>${esc(c.q[2])}</blockquote><p class="filed"><b>공시</b> ${esc(m.filed)}</p>${m.gap ? `<p class="gap">${esc(m.gap + old)}</p>` : ''}${m.ask ? `<p class="next">「${esc(m.ask)}」</p>` : ''}<span class="mark2">${esc(stampText(m))}</span></${tag}>`;
+  const m = match(c, f);
+  return `<${tag} class="slip" data-mark="${m.mark}"><p class="who">${head}</p><blockquote>${esc(c.q[0])}<mark>${esc(c.q[1])}</mark>${esc(c.q[2])}</blockquote><p class="filed"><b>공시</b> ${esc(m.filed)}</p>${m.gap ? `<p class="gap">${esc(m.gap)}</p>` : ''}${m.ask ? `<p class="next">「${esc(m.ask)}」</p>` : ''}<span class="mark2">${esc(stampText(m))}</span></${tag}>`;
 }
 
 /** 들은 말 한 토막을 쪽지로. 숫자가 든 말이 없으면 빈 배열 */
-export const slips = (line, f) => heard(line).map((c) => ({ ...c, q: [c.text.slice(0, c.at), c.text.slice(c.at, c.at + c.len), c.text.slice(c.at + c.len)] }))
+export const slips = (line, f) => heard(line).map((c) => ({ ...c, yr: /(20\d\d)년/.exec(c.text)?.[1], q: [c.text.slice(0, c.at), c.text.slice(c.at, c.at + c.len), c.text.slice(c.at + c.len)] }))
   .map((c) => slip(c, f, `${LABEL[c.k]}${c.k === 'sales' && !c.per ? (c.v >= 20000 ? ', 한 해로 봄' : ', 한 달로 봄') : ''}`));
 
 /** 상담 자리: 휴대폰이 듣거나 손으로 적은 말을 그 자리에서 맞댄다 */
@@ -168,7 +175,7 @@ export function start(store) {
   const $ = (s) => root.querySelector(s), key = 'dojang:' + root.dataset.say, f = JSON.parse(root.dataset.f);
   const box = $('textarea'), list = $('.slips'), live = $('.live'), mic = $('[data-do=mic]'), state = $('.state');
   const told = () => { const t = store.get(key)._told; return Array.isArray(t) ? t.filter((x) => typeof x === 'string') : []; };
-  const draw = () => { const t = told(); list.innerHTML = t.toReversed().flatMap((x) => slips(x, f)).join(''); $('.after').hidden = !t.length; };
+  const draw = () => { const t = told(); list.innerHTML = [...t].reverse().flatMap((x) => slips(x, f)).join(''); $('.after').hidden = !t.length; };
   const add = (line) => {
     const got = slips(line, f);
     if (!got.length) { state.textContent = '매출, 창업 비용, 가맹점 수, 폐점처럼 공시와 맞댈 숫자가 없는 말입니다.'; return false; }
