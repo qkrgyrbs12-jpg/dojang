@@ -30,6 +30,21 @@ export function compare(kind, typed, filed) {
   return `${what}보다 ${manwon(Math.abs(gap))} ${more ? '많습니다' : '적습니다'}. 다시 물을 말: ${next}`;
 }
 
+/** 쪽을 여는 데 걸린 시간에 맞춘 안내 */
+export function waiting(ms) {
+  if (ms < 1500) return '';
+  if (ms < 10000) return '불러오는 중입니다. 조금 늦어지고 있습니다.';
+  return '아직 열리지 않습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. 적은 내용은 그대로 있습니다.';
+}
+
+/** 저장해 둔 질문지 한 장의 상태 한 줄 */
+export function progress(v, now, came, left, slug) {
+  const asked = Object.entries(v).filter(([, x]) => x === true).length, total = Number(v._total) || 0;
+  const head = !asked ? '아직 물은 것 없음' : asked >= total ? '다 물었음' : `${total}개 중 ${asked}개 물음`;
+  if (!v._week || v._week >= now) return head;
+  return `${head}. ${left.includes(slug) ? '이번 주 AI 답변에서는 빠졌습니다.' : came.includes(slug) ? '이번 주 AI 답변에 다시 나왔습니다.' : '적은 뒤에 새 측정이 나왔습니다.'}`;
+}
+
 if (typeof document !== 'undefined') start();
 
 function start() {
@@ -40,6 +55,33 @@ function start() {
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); this.ok = true; } catch { this.ok = false; } },
     del(k) { try { localStorage.removeItem(k); } catch { this.ok = false; } },
   };
+
+  // 느리거나 끊겼을 때: 다음 쪽이 열릴 때까지 시간을 재서 알린다
+  const slow = $('#slow'); let timer;
+  const quiet = () => { clearInterval(timer); slow.hidden = true; slow.textContent = ''; $$('[aria-busy]').forEach((b) => b.removeAttribute('aria-busy')); };
+  const tell = (t) => { if (slow.textContent !== t) slow.textContent = t; slow.hidden = !t; };
+  const leave = () => { quiet(); const t0 = Date.now(); timer = setInterval(() => { const ms = Date.now() - t0; tell(waiting(ms)); if (ms >= 10000) { clearInterval(timer); $$('[aria-busy]').forEach((b) => b.removeAttribute('aria-busy')); } }, 250); };
+  const offline = (e) => { if (navigator.onLine) return false; e.preventDefault(); tell('인터넷이 끊겨 있습니다. 연결한 뒤 다시 눌러 주세요. 적은 내용은 그대로 있습니다.'); return true; };
+  addEventListener('pageshow', quiet); addEventListener('online', quiet);
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="/"]');
+    if (a && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.shiftKey && !offline(e)) leave();
+  });
+  document.addEventListener('submit', (e) => { if (!e.defaultPrevented && !offline(e)) { leave(); e.submitter?.setAttribute('aria-busy', 'true'); } });
+
+  // 첫 화면: 이 기기에 적어 둔 질문지
+  const mine = $('.mine');
+  if (mine) {
+    const split = (s) => (s ? s.split('|') : []), came = split(mine.dataset.came), left = split(mine.dataset.left);
+    let keys = []; try { keys = Object.keys(localStorage).filter((k) => k.startsWith('dojang:')); } catch { /* 저장을 막아 둔 브라우저 */ }
+    for (const k of keys) {
+      const slug = k.slice(7), v = store.get(k);
+      if (!Object.entries(v).some(([f, x]) => f[0] !== '_' && x)) continue;
+      const li = document.createElement('li'), a = document.createElement('a'), s = document.createElement('small');
+      a.href = '/b/' + encodeURIComponent(slug); a.textContent = v._name || slug; s.textContent = progress(v, mine.dataset.week, came, left, slug);
+      li.append(a, s); $('ul', mine).append(li); mine.hidden = false;
+    }
+  }
 
   // 첫 화면: 찾기와 3개 제한
   const find = $('.find');
@@ -96,7 +138,7 @@ function start() {
     const fill = () => { const v = store.get(key); for (const f of fields) { if (f.type === 'checkbox') f.checked = v[f.dataset.k] === true; else f.value = typeof v[f.dataset.k] === 'string' ? v[f.dataset.k] : ''; } draw(); };
     fill();
     p.addEventListener('input', () => {
-      store.set(key, Object.fromEntries(fields.map((f) => [f.dataset.k, f.type === 'checkbox' ? f.checked : f.value])));
+      store.set(key, { ...Object.fromEntries(fields.map((f) => [f.dataset.k, f.type === 'checkbox' ? f.checked : f.value])), _name: p.dataset.name, _week: p.dataset.week, _total: checks.length });
       if (!store.ok) say('이 브라우저에는 저장할 수 없습니다. 닫기 전에 인쇄해 두세요.');
       draw();
     });

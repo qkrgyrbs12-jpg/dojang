@@ -24,6 +24,8 @@ export interface GenQuestion {
 export interface GenData {
   week: string;
   questions: GenQuestion[];
+  /** 바로 앞에 저장했던 측정. 질문마다 그 주 답변이 부른 브랜드 slug */
+  prev?: { week: string; named: Record<string, string[]> };
 }
 
 export interface FtcBrand {

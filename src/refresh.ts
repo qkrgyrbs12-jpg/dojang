@@ -13,6 +13,12 @@ export interface Env {
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
+/** 다음 주와 견줄 때 쓸 만큼만 남긴다. */
+export const namedIn = (g: GenData): NonNullable<GenData['prev']> => ({
+  week: g.week,
+  named: Object.fromEntries(g.questions.map((q) => [q.slug, q.brands.filter((b) => b.weekAnswers > 0).map((b) => b.slug)])),
+});
+
 /** 새 주가 끝났을 때만 읽고, 전부 읽은 뒤에 한 번만 저장한다. 도중에 막히면 지난 주가 그대로 남는다. */
 export async function refresh(env: Env, deps: { fetch: Fetch; sleep: (ms: number) => Promise<void> } = { fetch: (u, i) => fetch(u, i), sleep: wait }): Promise<'same' | 'updated'> {
   const call = <T>(path: string, params?: Record<string, string>) => get<T>(path, env.GENRANK_API_KEY, deps.fetch, params);
@@ -22,7 +28,8 @@ export async function refresh(env: Env, deps: { fetch: Fetch; sleep: (ms: number
   if (!week) throw new Error('GenRank 에 끝난 측정이 없음');
 
   const stored = await env.KV.get('gen');
-  if (stored && (JSON.parse(stored) as GenData).week >= week) return 'same';
+  const old = stored ? (JSON.parse(stored) as GenData) : null;
+  if (old && old.week >= week) return 'same';
 
   await deps.sleep(GAP_MS);
   const list = await call<{ questions: { slug: string; status: string; region_id: string | null }[] }>(`/categories/${CATEGORY}/questions`);
@@ -34,6 +41,6 @@ export async function refresh(env: Env, deps: { fetch: Fetch; sleep: (ms: number
     await deps.sleep(GAP_MS);
     questions.push(questionFrom(await call(`/questions/${encodeURIComponent(slug)}/results`, { week })));
   }
-  await env.KV.put('gen', JSON.stringify({ week, questions } satisfies GenData));
+  await env.KV.put('gen', JSON.stringify({ week, questions, ...(old ? { prev: namedIn(old) } : {}) } satisfies GenData));
   return 'updated';
 }

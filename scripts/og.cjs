@@ -26,6 +26,7 @@ const esc = (s) => s.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`);
     await page.screenshot({ path: path.join(root, 'og', file + '.png') });
   };
   await shot('default', '내일 가맹 상담이면,<br>이 질문지 들고 가세요.');
+  await shot('gap', 'AI는 좋다는데,<br>끝난 가맹점이 더 많은 곳');
   for (const slug of Object.keys(ftc)) if (names.has(slug)) await shot(slug, `${esc(names.get(slug))}<br>상담에서 물을 것`);
   await page.context().browser().close();
 })();

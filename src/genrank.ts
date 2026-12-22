@@ -13,7 +13,7 @@ interface Result {
 }
 
 export async function get<T>(path: string, key: string, fetchFn: Fetch, params: Record<string, string> = {}): Promise<T> {
-  const res = await fetchFn(`${BASE}${path}?${new URLSearchParams({ language: 'ko', ...params })}`, { headers: { Authorization: `Bearer ${key}` } });
+  const res = await fetchFn(`${BASE}${path}?${new URLSearchParams({ language: 'ko', ...params })}`, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(20_000) });
   if (!res.ok) throw new Error(`GenRank ${path}: HTTP ${res.status}`);
   return (await res.json()) as T;
 }

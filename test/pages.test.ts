@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handle, readBudget } from '../src/index.ts';
-import { kinds, uniq } from '../src/pages.ts';
+import { handle, isStale, readBudget } from '../src/index.ts';
+import { kinds, moved, tally, uniq } from '../src/pages.ts';
 
 const EVIL = '<script>alert("1")</script>&\'';
 const b = (slug: string, name: string, named: number) => ({ slug, name, named, trials: 24, services: 3, weekAnswers: 1, weekSources: ['x.kr'] });
@@ -77,4 +77,40 @@ test('같은 공시를 두 이름으로 불러도 한 번만 센다', () => {
   const d = { gen, ftc: { ...ftc, dara: ftc.가나 } };
   assert.deepEqual(uniq(d, ['가나', 'dara', 'evil', 'no']), ['가나', 'evil', 'no']);
   assert.equal(kinds(d)[0]![1].length, 2);
+});
+
+test('명단의 숫자는 같은 셈에서 나오고, 계산과 GenRank 링크를 함께 적는다', async () => {
+  assert.deepEqual(tally({ gen, ftc }), { all: ['가나', 'evil', 'no'], filed: ['가나', 'evil'], more: ['가나'] });
+  const { r, t } = await get('/gap');
+  assert.equal(r.status, 200);
+  assert.match(t, /끝난 가맹점이 더 많은 1곳/);
+  assert.match(t, /끝난 곳 9\(종료 9, 해지 0\)에서 새로 연 곳 1을 빼면 8곳/);
+  assert.match(t, /뺀 1개: 없는공시/);
+  assert.match(t, /genrank\.com\/ko-kr\/e\//);
+  assert.ok(!/undefined|NaN|\[object/.test(t));
+  assert.match((await get('/')).t, /부른 2곳 중 <strong>1곳/);
+});
+
+test('달라진 브랜드는 주별 답변으로 견주고, 지난 측정이 없으면 없다고 한다', async () => {
+  const q = { ...gen.questions[0]!, brands: [b('가나', '가나치킨', 9), { ...b('evil', EVIL, 5), weekAnswers: 0 }] };
+  const g = { ...gen, questions: [q, gen.questions[1]!], prev: { week: '2026-12-13', named: { [q.slug]: ['evil'] } } };
+  const m = moved({ gen: g, ftc }, q)!;
+  assert.deepEqual([m.before, m.now, m.came.map((x) => x.slug), m.left.map((x) => x.slug)], [1, 1, ['가나'], ['evil']]);
+  const alias = { ...ftc, evil: ftc.가나 };
+  assert.deepEqual([moved({ gen: g, ftc: alias }, q)!.came.length, moved({ gen: g, ftc: alias }, q)!.left.length], [0, 0], '이름만 다르게 부른 것은 달라진 것이 아니다');
+  const e = env({ gen: JSON.stringify(g), ftc: JSON.stringify(ftc) });
+  const { t } = await get('/week', e);
+  assert.match(t, /새로 나온 1곳/); assert.match(t, /2026년 12월 13일/); assert.ok(!t.includes('<script>alert'));
+  assert.match((await get('/week')).t, /아직 견줄 지난 측정이 없습니다/);
+});
+
+test('새 주를 오래 못 받으면 화면에 알린다', async () => {
+  assert.equal(isStale('2026-12-20', Date.parse('2026-12-31')), false);
+  const r = await handle(new Request('https://d.test/how'), full, Date.parse('2027-01-05'));
+  assert.match(await r.text(), /새 주 측정을 아직 받지 못해 2026년 12월 20일/);
+});
+
+test('자료 모양이 어긋나도 오류 대신 안내가 나온다', async () => {
+  const { r, t } = await get('/', env({ gen: '{"week":"2026-12-20","questions":[]}', ftc: '{}' }));
+  assert.equal(r.status, 503); assert.match(t, /자료를 불러오지 못했습니다/);
 });

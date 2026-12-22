@@ -24,8 +24,9 @@ const allBrands = (d: Data) => [...new Set(d.gen.questions.flatMap((q) => q.bran
 /** AI 가 같은 브랜드를 두 이름으로 부르기도 한다(BBQ, 제너시스BBQ). 같은 공시는 먼저 나온 것 하나만 남긴다. */
 export function uniq(d: Data, slugs: string[]): string[] {
   const seen = new Set<string>();
-  return slugs.filter((s) => { const f = d.ftc[s]; const k = f ? `${f.brand}|${f.corp}` : s; return !seen.has(k) && !!seen.add(k); });
+  return slugs.filter((s) => !seen.has(filingKey(d, s)) && !!seen.add(filingKey(d, s)));
 }
+const filingKey = (d: Data, slug: string) => { const f = d.ftc[slug]; return f ? `${f.brand}|${f.corp}` : slug; };
 
 /** 업종 이름 → 공시가 이어진 브랜드 */
 export function kinds(d: Data): [string, string[]][] {
@@ -33,6 +34,32 @@ export function kinds(d: Data): [string, string[]][] {
   for (const s of uniq(d, allBrands(d))) { const k = d.ftc[s]?.kind; if (k) m.set(k, [...(m.get(k) ?? []), s]); }
   return [...m].filter(([, v]) => v.length > 1).sort((a, b) => b[1].length - a[1].length);
 }
+
+/** AI 가 창업하기 좋다고 부른 브랜드를 공시와 맞댄 셈. 화면의 77곳, 23곳은 전부 여기서 나온다. */
+export function tally(d: Data): { all: string[]; filed: string[]; more: string[] } {
+  const all = uniq(d, startup(d).brands.map((b) => b.slug));
+  const filed = all.filter((s) => d.ftc[s]?.stores);
+  return { all, filed, more: filed.filter((s) => gone(d.ftc[s]!) > d.ftc[s]!.stores!.opened) };
+}
+
+/** 지난 측정과 이번 측정에서 그 주 답변이 부른 브랜드의 차이 */
+export function moved(d: Data, q: GenQuestion): { before: number; now: number; came: GenBrand[]; left: GenBrand[] } | null {
+  const was = d.gen.prev?.named[q.slug];
+  if (!was) return null;
+  const by = new Map(q.brands.map((b) => [b.slug, b]));
+  const pick = (slugs: string[]) => uniq(d, slugs).flatMap((s) => by.get(s) ?? []);
+  const before = pick(was), now = pick(q.brands.filter((b) => b.weekAnswers > 0).map((b) => b.slug));
+  const less = (a: GenBrand[], b: GenBrand[]) => { const has = new Set(b.map((x) => filingKey(d, x.slug))); return a.filter((x) => !has.has(filingKey(d, x.slug))); };
+  return { before: before.length, now: now.length, came: less(now, before), left: less(before, now) };
+}
+
+/** 공시가 있는 브랜드를 한 칸씩. 끝난 곳이 더 많은 브랜드만 칠한다. */
+function marks(filed: string[], more: string[]): Raw {
+  const on = new Set(more), cols = 11, order = [...more, ...filed.filter((s) => !on.has(s))];
+  return html`<svg class="marks" viewBox="0 0 ${cols * 20} ${Math.ceil(order.length / cols) * 20}" role="img" aria-label="${n(filed.length)}칸 가운데 ${n(more.length)}칸이 칠해져 있음">${order.map((s, i) => html`<circle cx="${(i % cols) * 20 + 10}" cy="${Math.floor(i / cols) * 20 + 10}" r="7" ${on.has(s) ? html`class="on"` : ''}/>`)}</svg>`;
+}
+
+const ai = (b: GenBrand) => html`<a href="${GR}/e/${enc(b.slug)}">AI 답변 ${n(b.trials)}개 중 ${n(b.named)}개</a>`;
 
 /** GenRank 와 공시를 맞대야만 나오는 한 문장 */
 function fact(d: Data, slugs: string[], who: string): Raw {
@@ -56,7 +83,7 @@ function paper(d: Data, slug: string, budget: number | null, sample = false): Ra
   const all = buildSheet(b, f?.stores ?? null, f?.cost ?? null, budget, f?.host ?? null);
   const list = sample ? (f?.stores ? all.slice(0, 2) : ['source', 'etc', 'deposit', 'fee'].flatMap((id) => all.filter((x) => x.id === id)).slice(0, 2)) : all;
   const avg = f?.stores?.avgSales ?? null;
-  return html`<article class="paper" ${sample ? '' : html`data-sheet="${slug}"`}>
+  return html`<article class="paper" ${sample ? '' : html`data-sheet="${slug}" data-name="${b.name}" data-week="${d.gen.week}"`}>
 <header class="paper-head">
   <h2>${b.name} 상담 질문지${sample ? html`<small>견본</small>` : ''}</h2>
   <dl>
@@ -91,6 +118,8 @@ export function home(d: Data): Page {
   const q = startup(d);
   const list = q.brands.filter((b) => d.ftc[b.slug]);
   const ks = kinds(d);
+  const { all, filed, more } = tally(d);
+  const mv = moved(d, q);
   const mine = [...new Set(list.map((b) => d.ftc[b.slug]!.kind))].sort((a, b) => a.localeCompare(b, 'ko'));
   return {
     title: '도장 찍기 전 | 가맹 상담 질문지', path: '/',
@@ -99,6 +128,7 @@ export function home(d: Data): Page {
 <section class="pick">
   <h1>내일 가맹 상담이면,<br>이 질문지 들고 가세요.</h1>
   <p class="lead">AI가 창업하기 좋다고 부른 브랜드를 공정위 공시와 맞대어, 본사에 물을 말을 뽑아 드립니다.</p>
+  <section class="mine" hidden data-week="${d.gen.week}" data-came="${mv ? mv.came.map((b) => b.slug).join('|') : ''}" data-left="${mv ? mv.left.map((b) => b.slug).join('|') : ''}"><h2>적어 둔 질문지</h2><ul></ul></section>
   <form action="/sheet" method="get">
     <fieldset>
       <legend>상담할 브랜드 <span>3개까지</span></legend>
@@ -110,11 +140,16 @@ export function home(d: Data): Page {
     <p class="go"><button type="submit">질문지 만들기</button><span role="status" id="msg"></span></p>
   </form>
 </section>
-<div class="show">${paper(d, list[0]!.slug, null, true)}</div>
+${filed.length ? html`<section class="claim">
+  <h2>AI가 창업하기 좋다고 부른 ${n(filed.length)}곳 중 <strong>${n(more.length)}곳</strong>은 끝난 가맹점이 새로 연 곳보다 많았습니다.</h2>
+  ${marks(filed, more)}
+  <p>AI가 부른 ${n(all.length)}개를 공정위 공시와 맞댄 결과입니다. 한 칸이 브랜드 하나입니다.</p>
+  <p class="to"><a href="/gap">${n(more.length)}곳 이름과 계산 보기</a></p>
+</section>` : ''}
 </div>
-<section class="found">
-  <h2>${fact(d, q.brands.map((b) => b.slug), `AI가 창업하기 좋다고 부른 브랜드 ${n(uniq(d, q.brands.map((b) => b.slug)).length)}개`)}</h2>
-  <p>AI가 많이 부른 것과 매장이 잘되는 것은 다른 이야기입니다. 이 순서는 품질이나 매출 순위가 아닙니다.</p>
+${mv && mv.before ? html`<section class="news"><h2>지난번에 부른 ${n(mv.before)}곳 중 ${n(mv.left.length)}곳을 이번 주 AI는 부르지 않았습니다.</h2><p>대신 ${n(mv.came.length)}곳이 새로 나왔습니다. 추천은 매주 바뀌니 상담 전에 한 번 더 보세요.</p><p class="to"><a href="/week">이번 주 달라진 브랜드 보기</a></p></section>` : ''}
+<section class="sample"><div><h2>브랜드를 고르면 이런 질문지가 나옵니다.</h2><p>질문마다 근거가 된 AI 답변과 공시를 같이 적습니다. 상담 자리에서 들은 답을 적고, 종이로 인쇄해 가져갈 수 있습니다.</p></div>${paper(d, list[0]!.slug, null, true)}</section>
+<section class="by"><h2>업종별로 보기</h2>
   <ul class="kinds">${ks.map(([k, v]) => html`<li><a href="/c/${enc(k)}">${k} <span>${v.length}</span></a></li>`)}</ul>
 </section>`,
   };
@@ -155,7 +190,7 @@ ${same.length ? html`<nav class="same" aria-label="같은 업종"><h2>같은 ${f
 function rows(d: Data, slugs: string[]): Raw {
   return html`<ul class="rows">${slugs.map((s) => {
     const b = findBrand(d, s)!.b; const f = d.ftc[s];
-    return html`<li><a href="/b/${enc(s)}">${b.name}</a><p>${f?.stores ? `새로 연 곳 ${n(f.stores.opened)}, 끝난 곳 ${n(gone(f))} (${Number(f.stores.yr) - 1}년 실적)` : ''}</p><p>${f?.cost?.total ? `창업 비용 ${won(f.cost.total)} (${f.cost.yr}년 공시)` : f ? '창업 비용을 공시하지 않음' : '공시에서 찾지 못함'}</p></li>`;
+    return html`<li><a href="/b/${enc(s)}">${b.name}</a><p class="ai">${ai(b)}</p><p>${f?.stores ? `새로 연 곳 ${n(f.stores.opened)}, 끝난 곳 ${n(gone(f))} (${Number(f.stores.yr) - 1}년 실적)` : ''}</p><p>${f?.cost?.total ? `창업 비용 ${won(f.cost.total)} (${f.cost.yr}년 공시)` : f ? '창업 비용을 공시하지 않음' : '공시에서 찾지 못함'}</p></li>`;
   })}</ul>`;
 }
 
@@ -166,6 +201,55 @@ export function kind(d: Data, k: string): Page {
     title: `${k} 가맹 상담 전에 볼 숫자 | 도장 찍기 전`, path: `/c/${enc(k)}`,
     desc: `AI 답변에 나온 ${k} 브랜드 ${v.length}개의 새로 연 곳, 끝난 곳, 창업 비용 공시.`,
     body: html`<section class="list"><h1>${k} 브랜드 ${v.length}개</h1><p class="lead">${fact(d, v, `AI 답변에 나온 ${k} 브랜드 ${n(v.length)}개`)}</p>${rows(d, v)}<p class="src">AI 답변: <a href="${GR}/categories/services-restaurant-brands">GenRank.com 외식 프랜차이즈</a>, ${day(d.gen.week)} 측정. 순서는 품질이나 매출 순위가 아닙니다.</p></section>`,
+  };
+}
+
+export function gap(d: Data): Page {
+  const { all, filed, more } = tally(d);
+  const q = startup(d);
+  const out = all.filter((s) => !filed.includes(s));
+  const name = (s: string) => q.brands.find((b) => b.slug === s)!;
+  return {
+    title: `AI가 좋다는데 끝난 가맹점이 더 많은 ${more.length}곳 | 도장 찍기 전`, path: '/gap', og: 'gap',
+    desc: `AI가 창업하기 좋다고 부른 브랜드 가운데 공시가 있는 ${filed.length}곳을 맞대니 ${more.length}곳은 끝난 가맹점이 새로 연 곳보다 많았습니다. 브랜드별 숫자와 계산을 그대로 적었습니다.`,
+    body: html`<section class="list gap"><h1>AI는 좋다는데, 끝난 가맹점이 더 많은 ${n(more.length)}곳</h1>
+<p class="lead">브랜드가 나쁘다는 뜻이 아닙니다. 상담에서 이유를 꼭 물어볼 곳입니다. 이름을 누르면 물을 말이 나옵니다.</p>
+<p class="key"><span class="k-open">새로 연 곳</span><span class="k-gone">끝난 곳</span></p>
+<ol class="gaps">${more.map((s) => {
+  const b = name(s), t = d.ftc[s]!.stores!, g = gone(d.ftc[s]!), w = Math.round((t.opened / (t.opened + g)) * 1000);
+  return html`<li><h2><a href="/b/${enc(s)}">${b.name}</a></h2><p class="ai">${ai(b)}</p>
+<div class="bar2"><b>${n(t.opened)}</b><svg viewBox="0 0 1000 10" preserveAspectRatio="none" aria-hidden="true"><rect class="o" width="${w}" height="10"/><rect class="g" x="${w}" width="${1000 - w}" height="10"/></svg><b>${n(g)}</b></div>
+<p>끝난 곳 ${n(g)}(종료 ${n(t.ended)}, 해지 ${n(t.cancelled)})에서 새로 연 곳 ${n(t.opened)}을 빼면 ${n(g - t.opened)}곳. ${performed(t.yr)}, 가맹점 ${n(t.stores)}곳.</p></li>`;
+})}</ol>
+<h2>${n(more.length)}곳은 이렇게 셌습니다</h2>
+<ol class="steps"><li>AI 서비스에 「<a href="${GR}/q/${q.slug}">${q.text}</a>」라고 물은 최근 4주 답변에서 브랜드 ${n(all.length)}개를 모았습니다. 두 이름으로 부른 브랜드는 한 번만 셉니다.</li>
+<li>그중 <a href="https://www.data.go.kr/data/15110241/openapi.do">공정위 가맹점 현황</a>에서 찾은 ${n(filed.length)}곳만 남겼습니다.${out.length ? ` 찾지 못했거나 같은 브랜드인지 확실하지 않아 뺀 ${n(out.length)}개: ${out.map((s) => name(s).name).join(', ')}.` : ''}</li>
+<li>계약 종료와 계약 해지를 더한 수가 새로 연 수보다 많은 곳을 골랐습니다. 주인만 바뀐 매장은 넣지 않았습니다.</li></ol>
+<p class="src">AI 답변은 ${day(d.gen.week)} 측정까지입니다. 순서는 AI가 부른 횟수일 뿐 품질이나 매출 순위가 아닙니다. 매장이 끝난 이유는 공시에 없으니 본사에 물어보세요.</p></section>`,
+  };
+}
+
+function names(d: Data, list: GenBrand[]): Raw {
+  if (!list.length) return html`<p class="nil">없습니다.</p>`;
+  return html`<ul class="rows two">${list.map((b) => {
+    const f = d.ftc[b.slug];
+    return html`<li><a href="${f ? `/b/${enc(b.slug)}` : `${GR}/e/${enc(b.slug)}`}">${b.name}</a><p>${f?.stores ? `새로 연 곳 ${n(f.stores.opened)}, 끝난 곳 ${n(gone(f))} (${Number(f.stores.yr) - 1}년 실적)` : '공시에서 찾지 못함'}</p></li>`;
+  })}</ul>`;
+}
+
+export function week(d: Data): Page {
+  const q = startup(d), m = moved(d, q), prev = d.gen.prev;
+  const rest = d.gen.questions.filter((x) => x !== q).map((x) => ({ x, m: moved(d, x) })).filter((r) => r.m && (r.m.came.length || r.m.left.length));
+  const say = (l: GenBrand[]) => l.length ? l.slice(0, 6).map((b) => b.name).join(', ') + (l.length > 6 ? ` 외 ${l.length - 6}곳` : '') : '없음';
+  return {
+    title: '이번 주 AI 추천에서 달라진 브랜드 | 도장 찍기 전', path: '/week',
+    desc: `${day(d.gen.week)} 측정에서 AI가 새로 부른 외식 브랜드와 더는 부르지 않은 브랜드.`,
+    body: m && prev ? html`<section class="list"><h1>이번 주, AI가 부른 브랜드가 바뀌었습니다</h1>
+<p class="lead">「<a href="${GR}/q/${q.slug}">${q.text}</a>」에 AI 서비스 ${n(q.services)}곳이 한 번씩 답했습니다. ${day(prev.week)} 측정에는 ${n(m.before)}곳, ${day(d.gen.week)} 측정에는 ${n(m.now)}곳이 나왔습니다.</p>
+<div class="cols"><div><h2>새로 나온 ${n(m.came.length)}곳</h2>${names(d, m.came)}</div><div><h2>이번엔 빠진 ${n(m.left.length)}곳</h2>${names(d, m.left)}</div></div>
+${rest.length ? html`<h2>손님이 묻는 말에서는</h2><ul class="rows">${rest.map(({ x, m }) => html`<li><a href="/q/${x.slug}">${x.text}</a><p>새로: ${say(m!.came)}</p><p>빠짐: ${say(m!.left)}</p></li>`)}</ul>` : ''}
+<p class="src">출처: <a href="https://www.genrank.com">GenRank.com</a>. 서비스마다 한 번 물은 답이라 매주 많이 흔들립니다. 빠졌다고 나쁜 브랜드가 된 것은 아닙니다. 다음 주 측정이 끝나면 이 쪽이 바뀝니다.</p></section>`
+      : html`<section class="plain"><h1>아직 견줄 지난 측정이 없습니다.</h1><p>다음 주 측정이 끝나면 달라진 브랜드를 여기에 적습니다. <a href="/">질문지 만들기</a></p></section>`,
   };
 }
 
@@ -213,14 +297,15 @@ export const resting = (path: string): Page => ({
   body: html`<section class="plain"><h1>자료를 불러오지 못했습니다.</h1><p>몇 분 뒤에 새로 고쳐 주세요. 이 기기에 적어 둔 내용은 그대로 있습니다.</p></section>`,
 });
 
-export function render(p: Page, origin: string): string {
+export function render(p: Page, origin: string, stale: string | null = null): string {
   const url = origin + p.path;
   const img = `${origin}/og/${p.og ? enc(p.og) : 'default'}.png`;
   return '<!doctype html>\n' + html`<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${p.title}</title><meta name="description" content="${p.desc}">${p.noindex ? html`<meta name="robots" content="noindex">` : html`<link rel="canonical" href="${url}">`}
 <meta property="og:type" content="website"><meta property="og:site_name" content="도장 찍기 전"><meta property="og:title" content="${p.title}"><meta property="og:description" content="${p.desc}"><meta property="og:url" content="${url}"><meta property="og:image" content="${img}"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F3F5F2"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="preload" href="/gothic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/style.css"></head>
-<body><a class="skip" href="#main">본문으로</a><header class="bar"><a class="mark" href="/">도장 찍기 전</a><nav aria-label="주요"><a href="/c/">업종별</a><a href="/how">숫자의 출처</a></nav></header>
+<body><a class="skip" href="#main">본문으로</a><header class="bar"><a class="mark" href="/">도장 찍기 전</a><nav aria-label="주요"><a href="/week">이번 주</a><a href="/c/">업종별</a><a href="/how">숫자의 출처</a></nav></header>
+${stale ? html`<p class="stale" role="status">새 주 측정을 아직 받지 못해 ${day(stale)} 자료를 보여 드립니다.</p>` : ''}<p class="slow" id="slow" role="status" hidden></p>
 <main id="main">${p.body}</main>
 <footer class="foot"><p>출처: <a href="https://www.genrank.com">GenRank.com</a>, 공정거래위원회(공공데이터포털)</p><p>AI가 부른 순서는 품질이나 매출 순위가 아닙니다.</p></footer>
 <script type="module" src="/note.js"></script></body></html>`.s;

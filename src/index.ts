@@ -23,7 +23,10 @@ export function readBudget(s: string | null): number | null {
   return Number.isInteger(v) && v > 0 && v <= 1_000_000 ? v : null;
 }
 
-export async function handle(req: Request, env: Env): Promise<Response> {
+/** 매주 재는데 12일이 넘도록 새 주가 없으면 화면에 알린다. */
+export const isStale = (week: string, now: number) => now - Date.parse(week) > 12 * 864e5;
+
+export async function handle(req: Request, env: Env, now = Date.now()): Promise<Response> {
   const url = new URL(req.url);
   if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('GET 만 받습니다', { status: 405, headers: { allow: 'GET, HEAD' } });
   let parts: string[];
@@ -34,14 +37,17 @@ export async function handle(req: Request, env: Env): Promise<Response> {
   if (a === 'og') return env.ASSETS.fetch(new Request(`${url.origin}/og/default.png`));
 
   const d = await load(env);
-  const out = (p: P.Page) => new Response(P.render(p, url.origin), {
+  const out = (p: P.Page) => new Response(P.render(p, url.origin, d && isStale(d.gen.week, now) ? d.gen.week : null), {
     status: p.status ?? 200,
     headers: { ...HEAD, ...(env.PREVIEW ? { 'x-robots-tag': 'noindex' } : {}), 'cache-control': a === 'sheet' ? 'private, no-store' : (p.status ?? 200) === 200 ? 'public, max-age=300' : 'no-store', ...(p.status === 503 ? { 'retry-after': '300' } : {}) },
   });
   if (!d) return out(P.resting(url.pathname));
+  try { return route(d); } catch (e) { console.error('화면을 만들지 못함', url.pathname, e); return out(P.resting(url.pathname)); }
+
+  function route(d: P.Data): Response {
 
   if (a === 'sitemap.xml') {
-    const paths = ['/', '/c/', '/how', ...P.kinds(d).map(([k]) => `/c/${encodeURIComponent(k)}`), ...d.gen.questions.map((q) => `/q/${q.slug}`),
+    const paths = ['/', '/gap', '/week', '/c/', '/how', ...P.kinds(d).map(([k]) => `/c/${encodeURIComponent(k)}`), ...d.gen.questions.map((q) => `/q/${q.slug}`),
       ...new Set(d.gen.questions.flatMap((q) => q.brands.map((x) => x.slug)).filter((s) => d.ftc[s]).map((s) => `/b/${encodeURIComponent(s)}`))];
     return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map((p) => `<url><loc>${url.origin}${p}</loc><lastmod>${d.gen.week}</lastmod></url>`).join('')}</urlset>`, { headers: { 'content-type': 'application/xml; charset=utf-8' } });
   }
@@ -52,7 +58,10 @@ export async function handle(req: Request, env: Env): Promise<Response> {
   if (a === 'c') return out(b ? P.kind(d, b) : P.kindIndex(d));
   if (a === 'q' && b) return out(P.question(d, b));
   if (a === 'how' && !b) return out(P.how(d));
+  if (a === 'gap' && parts.length === 1) return out(P.gap(d));
+  if (a === 'week' && parts.length === 1) return out(P.week(d));
   return out(P.missing(url.pathname));
+  }
 }
 
 export default {

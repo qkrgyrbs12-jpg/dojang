@@ -79,6 +79,12 @@ test('끝난 새 주만 읽고, 답변 본문은 저장하지 않는다', async 
   assert.ok(w.calls.length <= 90 && !w.calls.some((c) => c.includes('old')));
 });
 
+test('새 주를 저장할 때 앞 주에 부른 브랜드를 남긴다', async () => {
+  const w = world(undefined, { week: '2026-12-13', questions: [{ slug: 'q1', brands: [{ slug: 'a', weekAnswers: 1 }, { slug: 'b', weekAnswers: 0 }] }] });
+  await refresh(w.env, w.deps);
+  assert.deepEqual(JSON.parse(w.kv.get('gen')!).prev, { week: '2026-12-13', named: { q1: ['a'] } });
+});
+
 test('도중에 막히면 지난 주를 그대로 둔다', async () => {
   const old = { week: '2026-12-13', questions: [] };
   const w = world((p) => (p.endsWith('/results') ? new Response('{}', { status: 429 }) : undefined), old);
