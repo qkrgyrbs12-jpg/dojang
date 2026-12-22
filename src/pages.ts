@@ -21,16 +21,22 @@ export function findBrand(d: Data, slug: string): { b: GenBrand; q: GenQuestion 
 const startup = (d: Data) => d.gen.questions.find((q) => q.slug === STARTUP_QUESTION) ?? d.gen.questions[0]!;
 const allBrands = (d: Data) => [...new Set(d.gen.questions.flatMap((q) => q.brands.map((b) => b.slug)))];
 
+/** AI 가 같은 브랜드를 두 이름으로 부르기도 한다(BBQ, 제너시스BBQ). 같은 공시는 먼저 나온 것 하나만 남긴다. */
+export function uniq(d: Data, slugs: string[]): string[] {
+  const seen = new Set<string>();
+  return slugs.filter((s) => { const f = d.ftc[s]; const k = f ? `${f.brand}|${f.corp}` : s; return !seen.has(k) && !!seen.add(k); });
+}
+
 /** 업종 이름 → 공시가 이어진 브랜드 */
 export function kinds(d: Data): [string, string[]][] {
   const m = new Map<string, string[]>();
-  for (const s of allBrands(d)) { const k = d.ftc[s]?.kind; if (k) m.set(k, [...(m.get(k) ?? []), s]); }
+  for (const s of uniq(d, allBrands(d))) { const k = d.ftc[s]?.kind; if (k) m.set(k, [...(m.get(k) ?? []), s]); }
   return [...m].filter(([, v]) => v.length > 1).sort((a, b) => b[1].length - a[1].length);
 }
 
 /** GenRank 와 공시를 맞대야만 나오는 한 문장 */
 function fact(d: Data, slugs: string[], who: string): Raw {
-  const f = slugs.map((s) => d.ftc[s]).filter((x): x is Filing => !!x);
+  const f = uniq(d, slugs).map((s) => d.ftc[s]).filter((x): x is Filing => !!x);
   const st = f.filter((x) => x.stores);
   if (st.length > 1) {
     const more = st.filter((x) => gone(x) > x.stores!.opened).length;
@@ -107,7 +113,7 @@ export function home(d: Data): Page {
 <div class="show">${paper(d, list[0]!.slug, null, true)}</div>
 </div>
 <section class="found">
-  <h2>${fact(d, q.brands.map((b) => b.slug), `AI가 창업하기 좋다고 부른 브랜드 ${n(q.brands.length)}개`)}</h2>
+  <h2>${fact(d, q.brands.map((b) => b.slug), `AI가 창업하기 좋다고 부른 브랜드 ${n(uniq(d, q.brands.map((b) => b.slug)).length)}개`)}</h2>
   <p>AI가 많이 부른 것과 매장이 잘되는 것은 다른 이야기입니다. 이 순서는 품질이나 매출 순위가 아닙니다.</p>
   <ul class="kinds">${ks.map(([k, v]) => html`<li><a href="/c/${enc(k)}">${k} <span>${v.length}</span></a></li>`)}</ul>
 </section>`,
@@ -137,7 +143,7 @@ export function brand(d: Data, slug: string): Page {
   if (!hit) return missing(`/b/${enc(slug)}`);
   const { b } = hit; const f = d.ftc[slug];
   const cost = f?.cost?.total ? ` ${f.cost.yr}년 공시 창업 비용은 ${won(f.cost.total)}입니다.` : '';
-  const same = f ? (kinds(d).find(([k]) => k === f.kind)?.[1] ?? []).filter((s) => s !== slug).slice(0, 8) : [];
+  const same = f ? (kinds(d).find(([k]) => k === f.kind)?.[1] ?? []).filter((s) => d.ftc[s]!.brand !== f.brand).slice(0, 8) : [];
   return {
     title: `${b.name} 가맹 상담에서 물을 것 | 도장 찍기 전`, path: `/b/${enc(slug)}`, og: slug,
     desc: `${b.name} 상담 전에 볼 질문지. 최근 4주 AI 답변 ${b.trials}개 가운데 ${b.named}개가 불렀습니다.${cost}`,
@@ -176,10 +182,10 @@ export function question(d: Data, slug: string): Page {
   if (!q) return missing(`/q/${enc(slug)}`);
   return {
     title: `「${q.text}」 AI 답변과 공시 | 도장 찍기 전`, path: `/q/${enc(slug)}`,
-    desc: `AI 서비스 ${q.services}곳이 답한 브랜드 ${q.brands.length}개와 공정위 공시.`,
-    body: html`<section class="list"><h1>${q.text}</h1><p class="lead">${fact(d, q.brands.map((b) => b.slug), `AI 서비스 ${q.services}곳이 답한 브랜드 ${n(q.brands.length)}개`)}</p>
+    desc: `AI 서비스 ${q.services}곳이 답한 브랜드 ${uniq(d, q.brands.map((b) => b.slug)).length}개와 공정위 공시.`,
+    body: html`<section class="list"><h1>${q.text}</h1><p class="lead">${fact(d, q.brands.map((b) => b.slug), `AI 서비스 ${q.services}곳이 답한 브랜드 ${n(uniq(d, q.brands.map((b) => b.slug)).length)}개`)}</p>
 ${q.sources.length ? html`<p>이번 주 답변이 많이 댄 출처: ${q.sources.slice(0, 5).map((s) => s.domain).join(', ')}</p>` : ''}
-${rows(d, q.brands.slice(0, 30).map((b) => b.slug))}<p class="src">AI 답변: <a href="${GR}/q/${q.slug}">GenRank.com에서 이 질문 보기</a>, ${day(d.gen.week)} 측정. 질문 하나는 답변이 최대 ${q.brands[0]?.trials ?? 24}개라 흐름만 참고하세요.</p></section>`,
+${rows(d, uniq(d, q.brands.map((b) => b.slug)).slice(0, 30))}<p class="src">AI 답변: <a href="${GR}/q/${q.slug}">GenRank.com에서 이 질문 보기</a>, ${day(d.gen.week)} 측정. 질문 하나는 답변이 최대 ${q.brands[0]?.trials ?? 24}개라 흐름만 참고하세요.</p></section>`,
   };
 }
 
@@ -191,7 +197,7 @@ export function how(d: Data): Page {
     body: html`<section class="read"><h1>이 숫자는 어디서 왔나</h1>
 <h2>AI 답변</h2><p>출처: <a href="https://www.genrank.com">GenRank.com</a>. 매주 AI 서비스에 같은 질문을 하고 답에 나온 브랜드를 셉니다. 지금 보이는 값은 ${day(d.gen.week)}에 시작한 주의 측정입니다. 「답변 24개」는 서비스 6곳에 4주 동안 물은 수입니다.</p>
 <h2>공시</h2><p>공정거래위원회가 공공데이터포털에 연 <a href="https://www.data.go.kr/data/15110241/openapi.do">브랜드별 가맹점 현황</a>과 <a href="https://www.data.go.kr/data/15110265/openapi.do">브랜드별 창업 금액 현황</a>입니다. 공시한 해는 ${yrs}년이고, 브랜드마다 가장 최근 값을 씁니다. 가맹점 수와 매출은 공시한 해의 앞 해 실적입니다. 2025년 공시에는 2024년에 새로 연 곳과 끝난 곳이 들어 있습니다. 끝난 곳은 계약 종료와 계약 해지를 더한 수입니다. 창업 금액은 가맹금, 교육비, 보증금, 기타를 더한 값이라 점포 임차료는 따로 물어봐야 합니다.</p>
-<h2>이름을 맞춘 방법</h2><p>AI가 부른 이름과 공시에 등록된 이름은 자주 다릅니다. 「메가커피」의 공시 이름은 「메가엠지씨커피」입니다. 후보를 자동으로 뽑고 한 건씩 읽어 ${n(f.length)}개를 이었습니다. 같은 브랜드인지 확실하지 않으면 잇지 않고 「공시에서 찾지 못함」이라고 적습니다.</p>
+<h2>이름을 맞춘 방법</h2><p>AI가 부른 이름과 공시에 등록된 이름은 자주 다릅니다. 「메가커피」의 공시 이름은 「메가엠지씨커피」입니다. AI가 한 브랜드를 두 이름으로 부르면 한 번만 셉니다. 후보를 자동으로 뽑고 한 건씩 읽어 ${n(f.length)}개를 이었습니다. 같은 브랜드인지 확실하지 않으면 잇지 않고 「공시에서 찾지 못함」이라고 적습니다.</p>
 <h2>하지 않는 것</h2><p>브랜드에 점수를 매기거나, 계약해도 되는지 판정하거나, 수익을 내다보지 않습니다. 공시는 지난 기록이고 본사가 낸 자료입니다. 계약 전에는 정보공개서 원문을 받아 읽고, 필요하면 가맹거래사와 상의하세요.</p>
 <h2>만든 사람</h2><p>박효균이 개인으로 만들었습니다. 가맹 모집 홈페이지를 만드는 회사에서 일합니다. 거래하는 브랜드라고 다르게 보여 주지 않으며, 돈을 받고 넣은 브랜드는 없습니다.</p></section>`,
   };

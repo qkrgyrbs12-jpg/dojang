@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handle, readBudget } from '../src/index.ts';
+import { kinds, uniq } from '../src/pages.ts';
 
 const EVIL = '<script>alert("1")</script>&\'';
 const b = (slug: string, name: string, named: number) => ({ slug, name, named, trials: 24, services: 3, weekAnswers: 1, weekSources: ['x.kr'] });
@@ -70,4 +71,10 @@ test('사이트맵에는 공시가 이어진 브랜드만', async () => {
 
 test('읽기 말고는 받지 않는다', async () => {
   assert.equal((await handle(new Request('https://d.test/', { method: 'POST' }), full)).status, 405);
+});
+
+test('같은 공시를 두 이름으로 불러도 한 번만 센다', () => {
+  const d = { gen, ftc: { ...ftc, dara: ftc.가나 } };
+  assert.deepEqual(uniq(d, ['가나', 'dara', 'evil', 'no']), ['가나', 'evil', 'no']);
+  assert.equal(kinds(d)[0]![1].length, 2);
 });
