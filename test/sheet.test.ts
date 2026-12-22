@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { buildSheet, won } from '../src/sheet.ts';
 import type { FtcBrand, FtcCost, GenBrand } from '../src/types.ts';
 
-const g: GenBrand = { slug: 'gana', name: '가나치킨', named: 19, trials: 24, services: 5, ownCited: 3 };
+const g: GenBrand = { slug: 'gana', name: '가나치킨', named: 19, trials: 24, services: 5, weekAnswers: 4, weekSources: ['blog.naver.com', 'franchise.gana.kr', 'notgana.kr'] };
 const f: FtcBrand = { yr: '2024', brand: '가나치킨', corp: '가나', kind: '치킨', stores: 100, opened: 5, ended: 4, cancelled: 6, transferred: 7, avgSales: 360000 };
-const c: FtcCost = { yr: '2024', brand: '가나치킨', corp: '가나', total: 120000 };
+const c: FtcCost = { yr: '2024', brand: '가나치킨', corp: '가나', kind: '치킨', total: 120000, fee: 10000, edu: 2000, deposit: 5000, etc: 103000 };
 const ids = (...a: Parameters<typeof buildSheet>) => buildSheet(...a).map((q) => q.id);
 
 test('천원 단위를 사람이 읽는 돈으로', () => {
@@ -46,11 +46,18 @@ test('예산을 넘을 때만 예산 질문', () => {
   assert.ok(!ids(g, f, { ...c, total: null }, 1).includes('budget'));
 });
 
-test('출처를 연결하지 못했으면 0개라 하지 않는다', () => {
-  const s = (own: number | null) => buildSheet({ ...g, ownCited: own }, f, c, null).find((x) => x.id === 'source')!.gen;
-  assert.match(s(null), /확인 못 함/);
-  assert.match(s(0), /본사 사이트를 출처로 댄 답변은 없/);
-  assert.match(s(3), /3개/);
+test('본사 주소는 하위 주소까지만 같은 곳으로 본다', () => {
+  const s = (host: string | null, b = g) => buildSheet(b, f, c, null, host).find((x) => x.id === 'source')!.gen;
+  assert.match(s('gana.kr'), /4개가 댄 출처 3곳 가운데 1곳이 본사 사이트\(franchise\.gana\.kr\)/);
+  assert.match(s('other.kr'), /본사 사이트는 없/);
+  assert.match(s(null), /blog\.naver\.com/);
+  assert.match(s('gana.kr', { ...g, weekSources: [] }), /출처를 밝히지 않/);
+  assert.match(s('gana.kr', { ...g, weekAnswers: 0, weekSources: [] }), /이번 주에는/);
+});
+
+test('매장 수만 공시에서 못 찾았으면 등록 이름을 묻지 않는다', () => {
+  const r = ids(g, null, c, null);
+  assert.ok(r.includes('stores') && !r.includes('filed'));
 });
 
 test('공시가 없어도 질문이 셋 이상', () => {
@@ -59,9 +66,22 @@ test('공시가 없어도 질문이 셋 이상', () => {
   for (const x of q) assert.match(x.ftc, /공시에서 찾지 못함/);
 });
 
-test('모든 질문에 짝이 있고 금지어가 없다', () => {
+test('금액 항목 말고는 모든 질문에 AI 답변과 공시가 짝으로 있고 금지어가 없다', () => {
   for (const q of [...buildSheet(g, f, c, 1), ...buildSheet(g, null, null, null)]) {
-    assert.ok(q.gen && q.ftc && q.ask.endsWith('?'), q.id);
+    assert.ok((q.gen || ['etc', 'deposit', 'fee', 'budget'].includes(q.id)) && q.ftc && q.ask.endsWith('?'), q.id);
     assert.doesNotMatch(q.gen + q.ftc + q.ask, /위험|안전|추천합니다|AI 기반|한눈에|인사이트|스마트한|NaN|undefined|null/);
   }
+});
+
+test('창업 금액 항목마다 묻고, 없는 항목은 묻지 않는다', () => {
+  const r = buildSheet(g, null, c, null);
+  assert.match(r.find((x) => x.id === 'deposit')!.ftc, /보증금 500만원/);
+  assert.match(r.find((x) => x.id === 'etc')!.ftc, /1억 300만원/);
+  assert.match(r.find((x) => x.id === 'fee')!.ftc, /가맹금 1,000만원, 교육비 200만원/);
+  const z = ids(g, null, { ...c, fee: 0, edu: 0, deposit: 0, etc: 0 }, null);
+  assert.ok(!z.includes('deposit') && !z.includes('etc') && !z.includes('fee'));
+});
+
+test('자료를 못 받은 것을 공시가 없다고 쓰지 않는다', () => {
+  for (const x of buildSheet(g, null, c, null)) assert.doesNotMatch(x.ftc, /찾지 못함|공시하지 않음/);
 });

@@ -8,8 +8,8 @@ interface Result {
   question: { slug: string; text: string };
   models: { model_id: string }[];
   entities: { id: string; slug: string; name: string }[];
-  responses: { status: string; citations: { domain: string }[] }[];
-  cells_4w: { cells: { model_id: string; entity_id: string; trials: number; mentions: number; cited: number | null }[] };
+  responses: { entities: { id: string }[]; citations: { domain: string }[] }[];
+  cells_4w: { cells: { model_id: string; entity_id: string; trials: number; mentions: number }[] };
 }
 
 export async function get<T>(path: string, key: string, fetchFn: Fetch, params: Record<string, string> = {}): Promise<T> {
@@ -32,13 +32,15 @@ export function questionFrom(raw: unknown): GenQuestion {
 
   const brands = r.entities.map((e) => {
     const mine = cells.filter((c) => c.entity_id === e.id);
+    const now = r.responses.filter((a) => a.entities.some((x) => x.id === e.id));
     return {
       slug: e.slug,
       name: e.name,
       named: mine.reduce((s, c) => s + c.mentions, 0),
       trials,
       services: mine.filter((c) => c.mentions > 0).length,
-      ownCited: !mine.length || mine.some((c) => c.cited === null) ? null : mine.reduce((s, c) => s + (c.cited ?? 0), 0),
+      weekAnswers: now.length,
+      weekSources: [...new Set(now.flatMap((a) => a.citations.map((c) => c.domain)))],
     };
   }).filter((b) => b.named > 0).sort((a, b) => b.named - a.named);
 

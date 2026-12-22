@@ -1,0 +1,14 @@
+{
+  // 지금은 미리보기만 있다. 운영을 열 때 이름, KV 를 바꾸고 PREVIEW 를 뺀다(PREVIEW 는 검색에 안 잡히게 한다).
+  "name": "dojang-preview",
+  "account_id": "d86d21e92792573b02c16d6dce6019a5",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "vars": { "PREVIEW": "1" },
+  "assets": { "directory": "public", "binding": "ASSETS" },
+  "kv_namespaces": [{ "binding": "KV", "id": "5dcd3500ee33477b9c5802ebe1894b85" }],
+  // GenRank 는 매주 갱신된다. 하루 두 번 새 주의 측정이 끝났는지만 본다.
+  "triggers": { "crons": ["20 3,15 * * *"] },
+  "observability": { "enabled": true }
+}

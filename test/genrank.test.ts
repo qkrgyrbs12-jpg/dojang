@@ -3,24 +3,24 @@ import assert from 'node:assert/strict';
 import { questionFrom } from '../src/genrank.ts';
 import { refresh } from '../src/refresh.ts';
 
-const cell = (entity_id: string, model_id: string, mentions: number, cited: number | null = 0) =>
-  ({ entity_id, model_id, trials: 4, mentions, mean_rank: 1, cited });
+const cell = (entity_id: string, model_id: string, mentions: number) =>
+  ({ entity_id, model_id, trials: 4, mentions, mean_rank: 1 });
 const result = {
   question: { slug: 'q1', text: '창업하기 좋은 곳?' },
   models: [{ model_id: 'a' }, { model_id: 'b' }, { model_id: 'c' }],
   entities: [{ id: '1', slug: 'gana', name: '가나치킨' }, { id: '2', slug: 'dara', name: '다라커피' }],
   responses: [
-    { model_id: 'a', status: 'ok', response_text: '비밀본문', citations: [{ domain: 'x.kr' }, { domain: 'x.kr' }, { domain: 'y.kr' }] },
-    { model_id: 'b', status: 'ok', response_text: '비밀본문', citations: [{ domain: 'x.kr' }] },
+    { model_id: 'a', status: 'ok', entities: [{ id: '2' }], response_text: '비밀본문', citations: [{ domain: 'x.kr' }, { domain: 'x.kr' }, { domain: 'y.kr' }] },
+    { model_id: 'b', status: 'ok', entities: [{ id: '2' }], response_text: '비밀본문', citations: [{ domain: 'x.kr' }] },
   ],
-  cells_4w: { cells: [cell('1', 'a', 2), cell('1', 'b', 0), cell('2', 'a', 4, null), cell('2', 'b', 3, 1)] },
+  cells_4w: { cells: [cell('1', 'a', 2), cell('1', 'b', 0), cell('2', 'a', 4), cell('2', 'b', 3)] },
 };
 
 test('브랜드별 언급과 서비스 수를 더하고 많은 순으로', () => {
   const q = questionFrom(result);
   assert.deepEqual(q.brands, [
-    { slug: 'dara', name: '다라커피', named: 7, trials: 12, services: 2, ownCited: null },
-    { slug: 'gana', name: '가나치킨', named: 2, trials: 12, services: 1, ownCited: 0 },
+    { slug: 'dara', name: '다라커피', named: 7, trials: 12, services: 2, weekAnswers: 2, weekSources: ['x.kr', 'y.kr'] },
+    { slug: 'gana', name: '가나치킨', named: 2, trials: 12, services: 1, weekAnswers: 0, weekSources: [] },
   ]);
   assert.equal(q.services, 3);
 });

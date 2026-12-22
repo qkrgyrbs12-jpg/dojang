@@ -1,0 +1,61 @@
+import * as P from './pages.ts';
+import { refresh, type Env as RefreshEnv } from './refresh.ts';
+
+interface Env extends RefreshEnv { PREVIEW?: string; ASSETS: { fetch(r: Request): Promise<Response> } }
+
+const HEAD = {
+  'content-type': 'text/html; charset=utf-8',
+  'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+};
+
+async function load(env: Env): Promise<P.Data | null> {
+  try {
+    const [gen, ftc] = await Promise.all([env.KV.get('gen'), env.KV.get('ftc')]);
+    return gen && ftc ? { gen: JSON.parse(gen), ftc: JSON.parse(ftc) } : null;
+  } catch { return null; }
+}
+
+/** 「5,000」도 받는다. 읽을 수 없으면 없는 것으로 본다. */
+export function readBudget(s: string | null): number | null {
+  const v = Number((s ?? '').replace(/[,\s만원]/g, ''));
+  return Number.isInteger(v) && v > 0 && v <= 1_000_000 ? v : null;
+}
+
+export async function handle(req: Request, env: Env): Promise<Response> {
+  const url = new URL(req.url);
+  if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('GET 만 받습니다', { status: 405, headers: { allow: 'GET, HEAD' } });
+  let parts: string[];
+  try { parts = url.pathname.split('/').slice(1).map(decodeURIComponent); } catch { parts = ['?']; }
+  const [a = '', b = ''] = parts;
+
+  if (a === 'robots.txt') return new Response(`User-agent: *\nAllow: /\nSitemap: ${url.origin}/sitemap.xml\n`);
+  if (a === 'og') return env.ASSETS.fetch(new Request(`${url.origin}/og/default.png`));
+
+  const d = await load(env);
+  const out = (p: P.Page) => new Response(P.render(p, url.origin), {
+    status: p.status ?? 200,
+    headers: { ...HEAD, ...(env.PREVIEW ? { 'x-robots-tag': 'noindex' } : {}), 'cache-control': a === 'sheet' ? 'private, no-store' : (p.status ?? 200) === 200 ? 'public, max-age=300' : 'no-store', ...(p.status === 503 ? { 'retry-after': '300' } : {}) },
+  });
+  if (!d) return out(P.resting(url.pathname));
+
+  if (a === 'sitemap.xml') {
+    const paths = ['/', '/c/', '/how', ...P.kinds(d).map(([k]) => `/c/${encodeURIComponent(k)}`), ...d.gen.questions.map((q) => `/q/${q.slug}`),
+      ...new Set(d.gen.questions.flatMap((q) => q.brands.map((x) => x.slug)).filter((s) => d.ftc[s]).map((s) => `/b/${encodeURIComponent(s)}`))];
+    return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map((p) => `<url><loc>${url.origin}${p}</loc><lastmod>${d.gen.week}</lastmod></url>`).join('')}</urlset>`, { headers: { 'content-type': 'application/xml; charset=utf-8' } });
+  }
+  if (parts.length > 2) return out(P.missing(url.pathname));
+  if (a === '' && parts.length === 1) return out(P.home(d));
+  if (a === 'sheet' && !b) return out(P.sheet(d, url.searchParams.getAll('b'), readBudget(url.searchParams.get('budget'))));
+  if (a === 'b' && b) return out(P.brand(d, b));
+  if (a === 'c') return out(b ? P.kind(d, b) : P.kindIndex(d));
+  if (a === 'q' && b) return out(P.question(d, b));
+  if (a === 'how' && !b) return out(P.how(d));
+  return out(P.missing(url.pathname));
+}
+
+export default {
+  fetch: handle,
+  async scheduled(_: unknown, env: Env) { console.log('갱신', await refresh(env)); },
+};

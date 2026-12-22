@@ -28,7 +28,7 @@ export const parseStores = (items: unknown): FtcBrand[] =>
   }));
 
 export const parseCosts = (items: unknown): FtcCost[] =>
-  rows(items).map((r) => ({ yr: text(r.yr), brand: text(r.brandNm), corp: text(r.corpNm), total: num(r.smtnAmt) || null }));
+  rows(items).map((r) => ({ yr: text(r.yr), brand: text(r.brandNm), corp: text(r.corpNm), kind: text(r.indutyMlsfcNm), total: num(r.smtnAmt) || null, fee: num(r.jngBzmnJngAmt), edu: num(r.jngBzmnEduAmt), deposit: num(r.jngBzmnAssrncAmt), etc: num(r.jngBzmnEtcAmt) }));
 
 /** 한 해 전체를 읽는다. 오류 문구에는 주소를 넣지 않는다(주소에 키가 들어 있다). */
 export async function fetchAll(

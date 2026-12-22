@@ -1,6 +1,6 @@
 import type { FtcBrand } from './types.ts';
 
-export type BrandMap = Record<string, { brand: string; corp: string } | null>;
+export type BrandMap = Record<string, { brand: string; corp: string; host?: string | null } | null>;
 
 const squash = (s: string) => s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 const PAREN = /\(([^)]*)\)/g;

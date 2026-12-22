@@ -10,20 +10,34 @@ export function won(thousand: number): string {
   return [eok && `${n(eok)}억`, rest && `${n(rest)}만`].filter(Boolean).join(' ') + '원';
 }
 
+const isHost = (domain: string, host: string) => domain === host || domain.endsWith('.' + host);
+
+/** 이번 주에 이 브랜드를 부른 답변이 무엇을 근거로 댔는지 */
+function sourceLine(b: GenBrand, host: string | null): string {
+  if (!b.weekAnswers) return '이번 주에는 이 브랜드를 부른 답변이 없고, 지난 3주 답변에만 나왔습니다.';
+  const head = `이번 주 이 브랜드를 부른 답변 ${n(b.weekAnswers)}개`;
+  if (!b.weekSources.length) return `${head}는 출처를 밝히지 않았습니다.`;
+  const all = `${head}가 댄 출처 ${n(b.weekSources.length)}곳`;
+  const own = host ? b.weekSources.filter((d) => isHost(d, host)) : [];
+  if (own.length) return `${all} 가운데 ${n(own.length)}곳이 본사 사이트(${own.join(', ')})입니다.`;
+  if (host) return `${all} 가운데 본사 사이트는 없습니다.`;
+  return `${all}: ${b.weekSources.slice(0, 3).join(', ')}${b.weekSources.length > 3 ? ' 등' : ''}.`;
+}
+
 /** budget 은 만원. 질문은 전부 정해진 규칙으로만 만든다. */
-export function buildSheet(b: GenBrand, f: FtcBrand | null, c: FtcCost | null, budget: number | null): Question[] {
+export function buildSheet(b: GenBrand, f: FtcBrand | null, c: FtcCost | null, budget: number | null, host: string | null = null): Question[] {
   const named = `최근 4주 AI 답변 ${n(b.trials)}개 가운데 ${n(b.named)}개가 이 브랜드를 불렀습니다.`;
   const services = `AI 서비스 ${n(b.services)}곳이 이 브랜드를 한 번 이상 불렀습니다.`;
-  const own =
-    b.ownCited === null ? '답변이 본사 사이트를 출처로 댔는지는 확인 못 함.'
-    : b.ownCited === 0 ? '본사 사이트를 출처로 댄 답변은 없었습니다.'
-    : `최근 4주 AI 답변 ${n(b.ownCited)}개가 본사 사이트를 출처로 댔습니다.`;
   const none = '공시에서 찾지 못함.';
+  // 창업 비용은 찾았는데 가맹점 현황 자료만 없는 때. 본사가 공시하지 않았다는 뜻으로 읽히면 안 된다.
+  const notYet = '이 질문지에는 아직 이 자료가 없음.';
   const cost = c?.total ? `${c.yr}년 공시 창업 비용 합계 ${won(c.total)}.` : none;
-  const sales = !f ? none : f.avgSales ? `${f.yr}년 공시 평균매출 연 ${won(f.avgSales)}.` : `${f.yr}년 평균매출을 공시하지 않음.`;
+  const sales = !f ? (c ? notYet : none) : f.avgSales ? `${f.yr}년 공시 평균매출 연 ${won(f.avgSales)}.` : `${f.yr}년 평균매출을 공시하지 않음.`;
   const out: Question[] = [];
 
-  if (!f) {
+  if (!f && c) {
+    out.push({ id: 'stores', gen: named, ftc: notYet, ask: '지금 영업 중인 매장은 몇 곳이고, 최근 1년에 끝난 매장은 몇 곳인가요?' });
+  } else if (!f) {
     out.push({ id: 'filed', gen: named, ftc: none, ask: '정보공개서는 어떤 이름으로 등록돼 있고, 언제 받아 볼 수 있나요?' });
   } else {
     const gone = f.ended + f.cancelled;
@@ -39,13 +53,23 @@ export function buildSheet(b: GenBrand, f: FtcBrand | null, c: FtcCost | null, b
   });
 
   if (c?.total && budget !== null && c.total > budget * 10) {
-    out.push({ id: 'budget', gen: services, ftc: `${cost} 적어 주신 예산은 ${won(budget * 10)}.`, ask: '예산을 넘는 금액 가운데 줄이거나 나눠 낼 수 있는 항목은 무엇인가요?' });
+    out.push({ id: 'budget', gen: '', ftc: `${cost} 적어 주신 예산은 ${won(budget * 10)}.`, ask: '예산을 넘는 금액 가운데 줄이거나 나눠 낼 수 있는 항목은 무엇인가요?' });
   }
 
   if (f && f.transferred > 0) {
     out.push({ id: 'transfer', gen: named, ftc: `${f.yr}년에 주인이 바뀐 매장 ${n(f.transferred)}곳.`, ask: '주인이 바뀐 매장은 왜 넘겼고, 넘길 때 본사에 낸 돈은 얼마인가요?' });
   }
 
-  out.push({ id: 'source', gen: own, ftc: cost, ask: '모집 글에 적힌 금액에 들어 있지 않은 비용은 무엇인가요?' });
+  if (c?.total && c.etc > c.total / 2) {
+    out.push({ id: 'etc', gen: '', ftc: `${c.yr}년 공시 합계 ${won(c.total)} 가운데 「기타」가 ${won(c.etc)}.`, ask: '「기타」 금액에는 무엇이 들어 있고, 제가 고른 업체에 맡길 수 있는 것은 무엇인가요?' });
+  }
+  if (c && c.deposit > 0) {
+    out.push({ id: 'deposit', gen: '', ftc: `${c.yr}년 공시 보증금 ${won(c.deposit)}.`, ask: '보증금은 계약이 끝나면 언제, 무엇을 빼고 돌려주나요?' });
+  }
+  if (c && c.fee > 0) {
+    out.push({ id: 'fee', gen: '', ftc: `${c.yr}년 공시 가맹금 ${won(c.fee)}${c.edu > 0 ? `, 교육비 ${won(c.edu)}` : ''}.`, ask: '문을 열기 전에 그만두면 가맹금과 교육비는 얼마나 돌려받나요?' });
+  }
+
+  out.push({ id: 'source', gen: sourceLine(b, host), ftc: cost, ask: '모집 글에 적힌 금액에 들어 있지 않은 비용은 무엇인가요?' });
   return out;
 }

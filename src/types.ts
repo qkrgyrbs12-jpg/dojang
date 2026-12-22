@@ -7,8 +7,9 @@ export interface GenBrand {
   trials: number;
   /** 이 브랜드를 한 번이라도 부른 AI 서비스 수 */
   services: number;
-  /** 본사 사이트를 출처로 댄 답변 수. GenRank 가 연결하지 못했으면 null */
-  ownCited: number | null;
+  /** 이번 주에 이 브랜드를 부른 답변 수와, 그 답변들이 출처로 댄 도메인 */
+  weekAnswers: number;
+  weekSources: string[];
 }
 
 export interface GenQuestion {
@@ -43,11 +44,29 @@ export interface FtcCost {
   yr: string;
   brand: string;
   corp: string;
+  kind: string;
   total: number | null;
+  /** 천원. 가맹금, 교육비, 보증금, 기타 */
+  fee: number;
+  edu: number;
+  deposit: number;
+  etc: number;
+}
+
+/** 대조표로 이은 공시 한 묶음. KV 의 ftc 는 { [GenRank slug]: Filing } */
+export interface Filing {
+  brand: string;
+  corp: string;
+  kind: string;
+  /** GenRank 에 적힌 본사 사이트 주소. 없으면 null */
+  host: string | null;
+  stores: FtcBrand | null;
+  cost: FtcCost | null;
 }
 
 export interface Question {
   id: string;
+  /** AI 답변과 관계없는 질문이면 빈 글자 */
   gen: string;
   ftc: string;
   ask: string;
