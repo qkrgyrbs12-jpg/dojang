@@ -6,7 +6,7 @@ const hangul = (w) => { let sum = 0, d = 0; for (const c of w) { if (UNIT[c]) { 
 
 /** 받아쓰기가 「삼천」「일억 이천만」처럼 적은 수를 숫자로 */
 export const digits = (s) => String(s)
-  .replace(/((?<![가-힣])(?<!\d\s?)|(?<=[억만]\s?))([일이삼사오육칠팔구십백천]+)(?=\s?[만억])/g, (_, a, w) => a + hangul(w))
+  .replace(/((?<![가-힣])(?<!\d\s?)|(?<=[억만]\s?))([일이삼사오육칠팔구십백천]+)(?=\s?[만억])/g, (_, a, w) => a + hangul(w).toLocaleString('ko-KR'))
   .replace(/((?<![가-힣])(?<!\d\s?)|(?<=[억만]\s?))([일이삼사오육칠팔구]?)천(?=[은을이도씩\s,.]|정도|$)/g, (_, a, d) => `${a}${DIGIT[d] ?? 1}천`);
 
 const N = '(\\d[\\d,]*(?:\\.\\d+)?)';
@@ -123,22 +123,22 @@ export const LABEL = { sales: '매출', cost: '창업 비용', stores: '가맹�
 export function match(c, f) {
   const none = (filed, ask) => ({ mark: '없음', filed, ask, times: null });
   const when = f.yr ? `${Number(f.yr) - 1}년 실적` : '';
-  if (c.k === 'profit') return none('공시에는 매장에 남는 돈이 없습니다.', '임차료, 인건비, 재료비를 얼마로 잡고 뺀 금액인가요?');
-  if (c.v === null) return f.gone === null || f.gone === undefined ? none('공시에서 가맹점 현황을 찾지 못했습니다.', '폐점률은 어느 해에 몇 곳을 세어 계산했나요?') : none(`끝난 곳 ${cnt(f.gone)}, 가맹점 ${cnt(f.stores)} (${when})`, '폐점률은 어느 해에 몇 곳을 세어 계산했나요?');
+  if (c.k === 'profit') return none('매장에 남는 돈은 적혀 있지 않습니다.', '임차료, 인건비, 재료비를 얼마로 잡고 뺀 금액인가요?');
+  if (c.v === null) return f.gone === null || f.gone === undefined ? none('가맹점 현황을 찾지 못했습니다.', '폐점률은 어느 해에 몇 곳을 세어 계산했나요?') : none(`끝난 곳 ${cnt(f.gone)}, 가맹점 ${cnt(f.stores)} (${when})`, '폐점률은 어느 해에 몇 곳을 세어 계산했나요?');
   let base, filed, unit = man, more, less;
   if (c.k === 'sales') {
-    if (!f.avg) return none('공시에 평균매출 금액이 없습니다.', '그 매출을 확인할 자료를 볼 수 있나요?');
+    if (!f.avg) return none('평균매출 금액이 없습니다.', '그 매출을 확인할 자료를 볼 수 있나요?');
     const per = c.per ?? (c.v >= 20000 ? 'y' : 'm');
     base = per === 'm' ? f.avg / 120 : f.avg / 10;
     filed = `${per === 'm' ? '한 달' : '한 해'} ${man(base)} (${Number(f.yr) - 1}년 가맹점 평균)`;
     more = c.one ? '그 매장은 어디이고, 나머지 매장은 얼마를 팔고 있나요?' : '평균보다 높은 근거는 무엇이고, 그 매장은 어디인가요?';
     less = '평균보다 낮게 보는 이유는 무엇인가요?';
   } else if (c.k === 'cost') {
-    if (!f.cost) return none('공시에 창업 비용 합계가 없습니다.', '항목별 금액이 적힌 견적서를 받을 수 있나요?');
+    if (!f.cost) return none('창업 비용 합계가 없습니다.', '항목별 금액이 적힌 견적서를 받을 수 있나요?');
     base = f.cost / 10; filed = `${man(base)} (${f.costYr}년 공시 합계)`;
     more = '공시에 없는 항목은 무엇인가요?'; less = '빠진 항목은 무엇이고, 나중에 따로 내나요?';
   } else {
-    if (f[c.k] === null || f[c.k] === undefined) return none('공시에서 가맹점 현황을 찾지 못했습니다.', '정보공개서의 가맹점 현황을 보여 줄 수 있나요?');
+    if (f[c.k] === null || f[c.k] === undefined) return none('가맹점 현황을 찾지 못했습니다.', '정보공개서의 가맹점 현황을 보여 줄 수 있나요?');
     base = f[c.k]; unit = cnt; filed = `${cnt(base)} (${when})`;
     [more, less] = {
       stores: ['공시 뒤에 늘어난 매장은 어디이고, 그사이 끝난 매장은 몇 곳인가요?', '공시보다 적은 이유는 무엇이고, 언제 센 숫자인가요?'],

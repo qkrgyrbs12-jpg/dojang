@@ -58,6 +58,13 @@ test('공시와 맞댄 결과와 되물을 말', () => {
   assert.equal(match({ k: 'stores', v: 5 }, { ...f, stores: null, gone: null }).mark, '없음');
 });
 
+test('말로 한 금액에는 쉼표를 넣고, 「공시」를 두 번 쓰지 않는다', () => {
+  assert.match(slips('순수익은 월 천만 원은 남아요', f).join(''), /<mark>1,000만 원<\/mark>/);
+  const empty = { yr: null, stores: null, opened: null, gone: null, avg: null, cost: null, costYr: null };
+  const h = ['순수익은 월 천만 원은 남아요', '매출은 월 오천만 원', '창업비는 1억', '매장 500개 있습니다', '폐점은 없어요'].flatMap((x) => slips(x, empty)).join('');
+  assert.equal(h.match(/class="slip"/g)?.length, 5); assert.ok(!/<\/b> 공시/.test(h));
+});
+
 test('쪽지에 넣는 말은 글자로만 나온다', () => {
   const h = slips('<img src=x onerror=1> 매출은 월 5천만 원', f).join('');
   assert.ok(!h.includes('<img') && h.includes('&lt;img') && h.includes('<mark>5천만 원</mark>'));
