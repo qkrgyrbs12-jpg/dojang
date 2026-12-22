@@ -1,0 +1,7 @@
+{
+  "name": "dojang",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test 'test/*.test.ts'", "check": "tsc --noEmit" },
+  "devDependencies": { "@types/node": "^24.0.0", "typescript": "^5.9.0" }
+}
