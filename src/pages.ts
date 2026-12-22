@@ -82,8 +82,11 @@ export function said(d: Data): Said[] {
   })).sort((a, b) => Number(b.mark === '다름') - Number(a.mark === '다름') || b.far - a.far);
 }
 
+/** 받침에 맞춘 조사. 한글이 아니면 받침이 없는 것으로 본다 */
+const josa = (w: string, a: string, b: string) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); };
+
 const KIND = { sales: '매출', cost: '창업 비용', stores: '가맹점 수' };
-const slipOf = (d: Data, x: Said, tag = 'li') => new Raw(slip(x.c, facts(d.ftc[x.c.slug]), html`${x.c.by}가 말한 <a href="/b/${enc(x.c.slug)}">${x.name}</a> ${KIND[x.c.k]}`.s, tag));
+const slipOf = (d: Data, x: Said, tag = 'li') => new Raw(slip(x.c, facts(d.ftc[x.c.slug]), html`${josa(x.c.by, '이', '가')} 말한 <a href="/b/${enc(x.c.slug)}">${x.name}</a> ${KIND[x.c.k]}`.s, tag));
 
 const ai = (b: GenBrand) => html`<a href="${GR}/e/${enc(b.slug)}">AI 답변 ${n(b.trials)}개 중 ${n(b.named)}개</a>`;
 
@@ -108,7 +111,7 @@ function paper(d: Data, slug: string, budget: number | null, sample = false): Ra
   const f = d.ftc[slug] ?? null;
   const all = buildSheet(b, f?.stores ?? null, f?.cost ?? null, budget, f?.host ?? null);
   const odd = sample ? undefined : said(d).find((x) => x.mark === '다름' && filingKey(d, x.c.slug) === filingKey(d, slug));
-  if (odd) all.unshift({ id: odd.c.k === 'cost' ? 'said-cost' : 'said', gen: `${odd.c.by}는 「${odd.c.q.join('').trim()}」라고 했습니다.`, ftc: `${odd.filed}.`, ask: odd.ask });
+  if (odd) all.unshift({ id: odd.c.k === 'cost' ? 'said-cost' : 'said', gen: `${josa(odd.c.by, '은', '는')} 「${odd.c.q.join('').trim()}」라고 했습니다.`, ftc: `${odd.filed}.`, ask: odd.ask });
   const list = sample ? (f?.stores ? all.slice(0, 2) : ['source', 'etc', 'deposit', 'fee'].flatMap((id) => all.filter((x) => x.id === id)).slice(0, 2)) : all;
   const avg = f?.stores?.avgSales ?? null;
   return html`<article class="paper" ${sample ? '' : html`data-sheet="${slug}" data-name="${b.name}" data-week="${d.gen.week}"`}>
@@ -244,7 +247,7 @@ export function say(d: Data, slug: string | null): Page {
   const name = findBrand(d, now)!.b.name, talk = said(d), off = talk.filter((x) => x.mark === '다름'), ok = talk.filter((x) => x.mark !== '다름');
   if (!list.some((x) => x.s === now)) list.unshift({ s: now, name });
   return {
-    title: '본사가 한 말, 그 자리에서 공시와 맞대기 | 도장 찍기 전', path: '/say',
+    title: '본사가 한 말, 그 자리에서 공시와 맞대기 | 도장 찍기 전', path: '/say', og: 'say',
     desc: '가맹 상담 자리에서 휴대폰이 듣거나 적은 말 속 매출, 창업 비용, 가맹점 수를 공정위 공시와 바로 맞대고 되물을 말을 띄웁니다.',
     body: html`<section class="talk" data-say="${now}" data-name="${name}" data-week="${d.gen.week}" data-f="${JSON.stringify(facts(d.ftc[now]))}">
 <h1>본사가 한 말,<br>그 자리에서 맞대 보세요.</h1>
@@ -262,7 +265,7 @@ export function say(d: Data, slug: string | null): Page {
 ${talk.length ? html`<p class="lead">AI가 브랜드 이름과 숫자를 같이 댄 말 ${n(talk.length)}번 가운데 <strong>${n(off.length)}번이 공시와 달랐습니다.</strong></p>
 <ul class="slips">${off.map((x) => slipOf(d, x))}</ul>
 ${ok.length ? html`<details><summary>공시와 같거나 비슷한 말 ${n(ok.length)}번</summary><ul class="slips">${ok.map((x) => slipOf(d, x))}</ul></details>` : ''}` : html`<p>이번 주에는 브랜드 이름과 숫자를 같이 댄 말이 없었습니다.</p>`}
-<p class="src">AI 답변: ${d.gen.questions.filter((q) => talk.some((x) => x.q === q)).map((q, i) => html`${i ? ', ' : ''}<a href="${GR}/q/${q.slug}">${q.text}</a>`)}, ${day(d.gen.week)} 측정, GenRank.com. 차이가 5% 안이면 비슷하다고 봅니다. 공시는 지난해보다 앞선 실적이라 그 뒤에 달라졌을 수 있습니다. 다르다고 거짓말이라는 뜻은 아니니 근거를 물어보세요.</p></section>`,
+<p class="src">AI 답변: ${d.gen.questions.filter((q) => talk.some((x) => x.q === q)).map((q, i) => html`${i ? ', ' : ''}<a href="${GR}/q/${q.slug}">${q.text}</a>`)}, ${day(d.gen.week)} 측정, GenRank.com. 차이가 5% 안이면 비슷하다고 봅니다. 한 달 매출은 공시의 연평균을 12로 나눈 값입니다. 공시에는 앞 해 실적이 들어 있어 그 뒤에 달라졌을 수 있습니다. 다르다고 거짓말이라는 뜻은 아니니 근거를 물어보세요.</p></section>`,
   };
 }
 

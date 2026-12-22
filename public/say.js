@@ -25,6 +25,7 @@ const WORDS = [
   ['skip', /본사\s*매출|업종|수익성|수익률/],
   ['profit', /순수익|순이익|수익|마진|가져가|남(?=아|습|는|겨|긴|고\s)/],
   ['sales', /매출|팔아|팔고|팝니다|팔려|찍어|찍습/],
+  ['made', /나오|나와|나옵/], // 「월 5천은 나와요」. 달이나 해를 말했을 때만 매출로 본다
   ['cost', /창업\s?비용?|개설\s?비용?|투자\s?[금비]|부담금|들어요|들어갑|듭니다|드세요|차릴|차리/],
   ['gone', /폐점|폐업|문\s?닫|망한|망하|망해/],
   ['opened', /오픈|출점|새로\s?[연열생]|신규/],
@@ -47,17 +48,18 @@ export function heard(line) {
       let hit = find(x.k, after), start = x.end;
       if (hit && /보다/.test(after.slice(0, hit.at))) hit = null; // 다른 곳과 견준 차이
       if (!hit) { const b = Math.max(used, x.at - 18); hit = find(x.k, s.slice(b, x.at)); start = b; }
-      const near = s.slice(Math.max(used, x.at - 14), hit ? Math.max(start + hit.at, x.end) : x.end);
+      const near = s.slice(Math.max(used, Math.min(x.at, hit ? start + hit.at : x.at) - 14), hit ? Math.max(start + hit.at, x.end) : x.end);
       if (!hit) {
         if (x.k === 'gone' && /[율률]/.test(s[x.end] ?? '') && /\d/.test(after)) { out.push({ k: 'gone', v: null, at: base + x.at, len: x.end - x.at + 1 }); used = x.end; }
         else if (x.k === 'gone' && /없|제로|한 곳도|안 /.test(after)) { out.push({ k: 'gone', v: 0, at: base + x.at, len: x.end - x.at }); used = x.end; }
         return;
       }
       const c = { k: x.k, v: hit.v, at: base + start + hit.at, len: hit.len };
-      if (x.k === 'sales' || x.k === 'profit') {
+      if (['sales', 'made', 'profit'].includes(x.k)) {
         c.per = /연\s?평균|연간|연\s?매출|(?<![가-힣])연\s|1년|한\s?해|년에/.test(near) ? 'y' : /(?<!\d)월|한\s?달|달에|매달|다달이/.test(near) ? 'm' : null;
         c.each = /(?:가맹점|매장|점포)당/.test(near);
       }
+      if (c.k === 'made') { if (!c.per) return; c.k = 'sales'; }
       if (/사례|한 매장|어느 매장|어떤 매장|잘되는/.test(s)) c.one = true;
       out.push(c); used = Math.max(start + hit.at + hit.len, x.end);
     });
@@ -124,7 +126,7 @@ export function match(c, f) {
     if (!f.avg) return none('공시에 평균매출 금액이 없습니다.', '그 매출을 확인할 자료를 볼 수 있나요?');
     const per = c.per ?? (c.v >= 20000 ? 'y' : 'm');
     base = per === 'm' ? f.avg / 120 : f.avg / 10;
-    filed = `${per === 'm' ? '한 달' : '한 해'} ${man(base)} (${when}, 가맹점 평균${per === 'm' ? ', 연평균을 12로 나눔' : ''})`;
+    filed = `${per === 'm' ? '한 달' : '한 해'} ${man(base)} (${Number(f.yr) - 1}년 가맹점 평균)`;
     more = c.one ? '그 매장은 어디이고, 나머지 매장은 얼마를 팔고 있나요?' : '평균보다 높은 근거는 무엇이고, 그 매장은 어디인가요?';
     less = '평균보다 낮게 보는 이유는 무엇인가요?';
   } else if (c.k === 'cost') {

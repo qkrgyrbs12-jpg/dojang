@@ -119,6 +119,7 @@ main:has(.sheet-top){width:min(100% - 2.5rem,50rem)}
 .hearing .mic{background:var(--ink);border-color:var(--ink)}
 .live{min-height:1.65rem;margin-top:.6rem;font-size:1.06rem;color:var(--soft)}.live:empty{display:none}
 .hearing .live:empty{display:block}.hearing .live:empty::before{content:"듣고 있습니다"}
+.hearing .type,.hearing .mic-note{display:none}
 .mic-note,.nomic{margin-top:.7rem;color:var(--soft);font-size:.92rem}
 .type div{display:grid;grid-template-columns:1fr auto;gap:.5rem}
 .type textarea{background:var(--sheet);border:1px solid var(--line);border-radius:var(--r);padding:.6rem .8rem;resize:vertical;min-height:4rem;min-width:0;width:100%}
