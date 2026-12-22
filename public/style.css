@@ -72,7 +72,7 @@ input[type=checkbox]:checked::after{transform:none}
 .pair div{display:grid;grid-template-columns:4.4rem 1fr}
 .pair dt{color:var(--soft);font-weight:650}
 .pair a{color:var(--soft);font-size:.86rem;white-space:nowrap;margin-left:.2rem}
-.asks textarea{display:block;width:calc(100% - 2.15rem);margin:.75rem 0 0 2.15rem;padding:.35rem 0;border:0;border-bottom:1px solid var(--ink);background:transparent;resize:none;border-radius:0;field-sizing:content;min-height:2.4rem}
+.asks textarea{display:block;width:calc(100% - 2.15rem);margin:.75rem 0 0 2.15rem;padding:.35rem 0;border:0;border-bottom:1px solid var(--ink);background:transparent;resize:none;border-radius:0;field-sizing:content;min-height:2.75rem}
 .more{padding-top:1.3rem;font-weight:650}
 .hear{padding:1.7rem 0;border-bottom:1px solid var(--ink)}
 .hear h3{font-size:1.16rem;margin-bottom:.9rem}
