@@ -5,7 +5,7 @@ import { kinds, uniq } from '../src/pages.ts';
 
 const EVIL = '<script>alert("1")</script>&\'';
 const b = (slug: string, name: string, named: number) => ({ slug, name, named, trials: 24, services: 3, weekAnswers: 1, weekSources: ['x.kr'] });
-const filing = (brand: string, total: number | null, opened = 1, ended = 9) => ({ brand, corp: '(주)가나', kind: '치킨', host: null, cost: { yr: '2025', brand, corp: '', kind: '치킨', total }, stores: { yr: '2024', brand, corp: '', kind: '치킨', stores: 9, opened, ended, cancelled: 0, transferred: 0, avgSales: 360000 } });
+const filing = (brand: string, total: number | null, opened = 1, ended = 9) => ({ brand, corp: '(주)가나', kind: '치킨', host: null, cost: { yr: '2025', brand, corp: '', kind: '치킨', total, fee: 0, edu: 0, deposit: 0, etc: 0 }, stores: { yr: '2024', brand, corp: '', kind: '치킨', stores: 9, opened, ended, cancelled: 0, transferred: 0, avgSales: 360000 } });
 const gen = { week: '2026-12-20', questions: [
   { slug: 'restaurant-brands-best-general-7', text: '창업하기 좋은 곳?', services: 6, sources: [], brands: [b('가나', '가나치킨', 9), b('evil', EVIL, 5), b('no', '없는공시', 1)] },
   { slug: 'q2', text: '맛있는 곳?', services: 6, sources: [{ domain: 'x.kr', answers: 1 }], brands: [b('가나', '가나치킨', 20), b('dara', '다라치킨', 2)] },
