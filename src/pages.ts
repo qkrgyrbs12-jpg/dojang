@@ -1,6 +1,6 @@
 import { html, Raw } from './html.ts';
 import { STARTUP_QUESTION } from './refresh.ts';
-import { buildSheet, won } from './sheet.ts';
+import { buildSheet, performed, won } from './sheet.ts';
 import type { Filing, GenBrand, GenData, GenQuestion } from './types.ts';
 
 export interface Data { gen: GenData; ftc: Record<string, Filing> }
@@ -34,7 +34,7 @@ function fact(d: Data, slugs: string[], who: string): Raw {
   const st = f.filter((x) => x.stores);
   if (st.length > 1) {
     const more = st.filter((x) => gone(x) > x.stores!.opened).length;
-    return html`${who} 가운데 매장 수를 공시한 ${n(st.length)}곳을 보면, <strong>끝난 가맹점이 새로 연 곳보다 많은 브랜드가 ${n(more)}곳</strong>입니다.`;
+    return html`${who} 가운데 공시가 있는 ${n(st.length)}곳을 보면, 최근 공시에서 <strong>끝난 가맹점이 새로 연 곳보다 많은 브랜드가 ${n(more)}곳</strong>입니다.`;
   }
   const c = f.filter((x) => x.cost?.total);
   const over = c.filter((x) => x.cost!.total! > 100000).length;
@@ -73,7 +73,7 @@ ${sample ? html`<p class="more"><a href="/b/${enc(slug)}">이 브랜드 질문 $
 <section class="hear" data-avg="${avg ?? ''}" data-cost="${f?.cost?.total ?? ''}">
   <h3>들은 숫자 받아 적기</h3>
   <div class="hear-row"><label for="${slug}-m">본사가 말한 월매출</label><span class="won"><input id="${slug}-m" data-k="m" inputmode="numeric" autocomplete="off"> 만원</span>
-    <p class="said" data-out="m" aria-live="polite">${avg ? `공시 평균은 한 달 ${won(avg / 12)}입니다(${f!.stores!.yr}년 연평균을 12로 나눔).` : f?.stores ? '본사가 평균매출을 공시하지 않았습니다.' : '견줄 평균매출이 이 질문지에 없습니다.'}</p></div>
+    <p class="said" data-out="m" aria-live="polite">${avg ? `공시 평균은 한 달 ${won(avg / 12)}입니다(${performed(f!.stores!.yr)} 연평균을 12로 나눔).` : f?.stores ? '공시에 평균매출 금액이 없습니다.' : '견줄 평균매출이 이 질문지에 없습니다.'}</p></div>
   <div class="hear-row"><label for="${slug}-c">본사가 말한 창업 비용</label><span class="won"><input id="${slug}-c" data-k="c" inputmode="numeric" autocomplete="off"> 만원</span>
     <p class="said" data-out="c" aria-live="polite">${f?.cost?.total ? `공시 합계는 ${won(f.cost.total)}입니다(${f.cost.yr}년).` : '견줄 창업 비용이 이 질문지에 없습니다.'}</p></div>
 </section>
@@ -149,7 +149,7 @@ ${same.length ? html`<nav class="same" aria-label="같은 업종"><h2>같은 ${f
 function rows(d: Data, slugs: string[]): Raw {
   return html`<ul class="rows">${slugs.map((s) => {
     const b = findBrand(d, s)!.b; const f = d.ftc[s];
-    return html`<li><a href="/b/${enc(s)}">${b.name}</a><p>${f?.stores ? `새로 연 곳 ${n(f.stores.opened)}, 끝난 곳 ${n(gone(f))} (${f.stores.yr}년)` : ''}</p><p>${f?.cost?.total ? `창업 비용 ${won(f.cost.total)} (${f.cost.yr}년)` : f ? '창업 비용을 공시하지 않음' : '공시에서 찾지 못함'}</p></li>`;
+    return html`<li><a href="/b/${enc(s)}">${b.name}</a><p>${f?.stores ? `새로 연 곳 ${n(f.stores.opened)}, 끝난 곳 ${n(gone(f))} (${Number(f.stores.yr) - 1}년 실적)` : ''}</p><p>${f?.cost?.total ? `창업 비용 ${won(f.cost.total)} (${f.cost.yr}년 공시)` : f ? '창업 비용을 공시하지 않음' : '공시에서 찾지 못함'}</p></li>`;
   })}</ul>`;
 }
 
@@ -190,7 +190,7 @@ export function how(d: Data): Page {
     title: '이 숫자는 어디서 왔나 | 도장 찍기 전', path: '/how', desc: '데이터 출처, 기준 연도, 이름을 맞춘 방법과 한계.',
     body: html`<section class="read"><h1>이 숫자는 어디서 왔나</h1>
 <h2>AI 답변</h2><p>출처: <a href="https://www.genrank.com">GenRank.com</a>. 매주 AI 서비스에 같은 질문을 하고 답에 나온 브랜드를 셉니다. 지금 보이는 값은 ${day(d.gen.week)}에 시작한 주의 측정입니다. 「답변 24개」는 서비스 6곳에 4주 동안 물은 수입니다.</p>
-<h2>공시</h2><p>공정거래위원회가 공공데이터포털에 연 <a href="https://www.data.go.kr/data/15110241/openapi.do">브랜드별 가맹점 현황</a>과 <a href="https://www.data.go.kr/data/15110265/openapi.do">브랜드별 창업 금액 현황</a>입니다. 자료의 기준 연도는 ${yrs}년이고, 브랜드마다 가장 최근 값을 씁니다. 창업 금액은 가맹금, 교육비, 보증금, 기타를 더한 값이라 점포 임차료는 따로 물어봐야 합니다.</p>
+<h2>공시</h2><p>공정거래위원회가 공공데이터포털에 연 <a href="https://www.data.go.kr/data/15110241/openapi.do">브랜드별 가맹점 현황</a>과 <a href="https://www.data.go.kr/data/15110265/openapi.do">브랜드별 창업 금액 현황</a>입니다. 공시한 해는 ${yrs}년이고, 브랜드마다 가장 최근 값을 씁니다. 가맹점 수와 매출은 공시한 해의 앞 해 실적입니다. 2025년 공시에는 2024년에 새로 연 곳과 끝난 곳이 들어 있습니다. 끝난 곳은 계약 종료와 계약 해지를 더한 수입니다. 창업 금액은 가맹금, 교육비, 보증금, 기타를 더한 값이라 점포 임차료는 따로 물어봐야 합니다.</p>
 <h2>이름을 맞춘 방법</h2><p>AI가 부른 이름과 공시에 등록된 이름은 자주 다릅니다. 「메가커피」의 공시 이름은 「메가엠지씨커피」입니다. 후보를 자동으로 뽑고 한 건씩 읽어 ${n(f.length)}개를 이었습니다. 같은 브랜드인지 확실하지 않으면 잇지 않고 「공시에서 찾지 못함」이라고 적습니다.</p>
 <h2>하지 않는 것</h2><p>브랜드에 점수를 매기거나, 계약해도 되는지 판정하거나, 수익을 내다보지 않습니다. 공시는 지난 기록이고 본사가 낸 자료입니다. 계약 전에는 정보공개서 원문을 받아 읽고, 필요하면 가맹거래사와 상의하세요.</p>
 <h2>만든 사람</h2><p>박효균이 개인으로 만들었습니다. 가맹 모집 홈페이지를 만드는 회사에서 일합니다. 거래하는 브랜드라고 다르게 보여 주지 않으며, 돈을 받고 넣은 브랜드는 없습니다.</p></section>`,

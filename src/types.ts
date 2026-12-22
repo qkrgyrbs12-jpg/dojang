@@ -27,6 +27,7 @@ export interface GenData {
 }
 
 export interface FtcBrand {
+  /** 공시한 해. 가맹점 수와 매출은 그 앞 해의 실적이다(performed 참고) */
   yr: string;
   brand: string;
   corp: string;

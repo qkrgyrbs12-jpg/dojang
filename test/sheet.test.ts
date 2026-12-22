@@ -35,7 +35,7 @@ test('명의변경이 없으면 묻지 않는다', () => {
 
 test('평균매출이 없으면 0원이라 하지 않는다', () => {
   const q = buildSheet(g, { ...f, avgSales: null }, c, null).find((x) => x.id === 'sales')!;
-  assert.match(q.ftc, /공시하지 않음/);
+  assert.match(q.ftc, /평균매출 금액이 없음/);
   assert.doesNotMatch(q.ftc, /\d원/);
 });
 
@@ -84,4 +84,17 @@ test('창업 금액 항목마다 묻고, 없는 항목은 묻지 않는다', () 
 
 test('자료를 못 받은 것을 공시가 없다고 쓰지 않는다', () => {
   for (const x of buildSheet(g, null, c, null)) assert.doesNotMatch(x.ftc, /찾지 못함|공시하지 않음/);
+});
+
+test('공시한 해와 실적이 난 해를 나눠 적는다', () => {
+  const r = buildSheet(g, f, c, null);
+  assert.match(r[0]!.ftc, /2024년 공시\(2023년 실적\) 가맹점 100곳/);
+  assert.match(r.find((x) => x.id === 'sales')!.ftc, /2024년 공시\(2023년 실적\) 평균매출/);
+});
+
+test('가맹점이 없거나 새로 연 곳이 없으면 맞는 질문으로 바꾼다', () => {
+  const zero = buildSheet(g, { ...f, stores: 0, opened: 0, ended: 0, cancelled: 0, transferred: 0, avgSales: null }, c, null);
+  assert.equal(zero[0]!.id, 'first');
+  assert.match(zero.find((x) => x.id === 'sales')!.ask, /직영점/);
+  assert.equal(ids(g, { ...f, opened: 0, ended: 0, cancelled: 0 }, c, null)[0], 'still');
 });
