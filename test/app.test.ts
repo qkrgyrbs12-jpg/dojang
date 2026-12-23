@@ -66,6 +66,6 @@ test('앱 화면 주소', async () => {
 test('설치에 필요한 파일이 모두 있다', async () => {
   const m = JSON.parse(readFileSync('public/app.webmanifest', 'utf8')); assert.equal(m.display, 'standalone');
   const { t } = await get('/');
-  const files = [...m.icons.map((i: { src: string }) => i.src), ...[...t.matchAll(/(?:href|src)="(\/[^"]+\.[a-z0-9]+)"/g)].map((x) => x[1]), ...[...readFileSync('public/fonts.css', 'utf8').matchAll(/url\(([^)]+)\)/g)].map((x) => x[1]), '/sw.js', '/bell.mp3'];
+  const files = [...m.icons.map((i: { src: string }) => i.src), ...[...t.matchAll(/(?:href|src)="(\/[^"]+\.[a-z0-9]+)"/g)].map((x) => x[1]), ...[...readFileSync('public/style.css', 'utf8').matchAll(/url\(([^)]+)\)/g)].map((x) => x[1]), '/sw.js', '/bell.mp3'];
   for (const f of files) assert.ok(existsSync('public' + f), f);
 });

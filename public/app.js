@@ -92,7 +92,7 @@ export function start(store, { progress, slips }) {
       $('h2', end).textContent = miss.length ? `답을 못 들은 질문 ${miss.length}개` : '모든 질문에 답을 들었습니다.';
       $('ul', end).innerHTML = miss.map(([l, k]) => `<li><button type="button" data-go="${k}">${esc($('h2', l).textContent)}<small>${v[l.dataset.id] === true ? '물었지만 답을 피함' : '아직 안 물음'}</small></button></li>`).join('');
     };
-    table.classList.add('one'); awake(); show();
+    awake(); show();
     ans.addEventListener('input', () => { save({ [id() + '-a']: ans.value }); echo(); });
     // 적던 칸이 초점을 잃으면 위아래 크기가 바뀌어 누르던 단추가 손끝에서 달아난다. 누르는 동안은 초점을 그대로 둔다
     table.addEventListener('pointerdown', (e) => e.target.closest('button') && e.preventDefault()); table.addEventListener('mousedown', (e) => e.target.closest('button') && e.preventDefault());

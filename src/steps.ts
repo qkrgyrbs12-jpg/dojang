@@ -68,11 +68,11 @@ export function ask(d: Data, slug: string): Page {
   const { b } = hit, list = questions(d, slug, null);
   return {
     title: `${b.name} 상담 중 | 도장 찍기 전`, path: `/ask/${enc(slug)}`, noindex: true, look: 'on-ask', desc: `${b.name} 상담 자리에서 질문을 하나씩 보여 주고 답을 적습니다.`,
-    body: html`<section class="table" data-ask="${slug}" data-name="${b.name}" data-week="${d.gen.week}" data-f="${JSON.stringify(facts(f))}">
-<div class="theirs" aria-hidden="true"><p></p></div>
-<div class="ours"><header><h1>${b.name} 상담 중</h1><p class="at" role="status"></p><a href="/b/${enc(slug)}">닫기</a></header>
-<ol class="qs">${list.map((x) => html`<li data-id="${x.id}"><h2>${x.ask}</h2>${x.id.startsWith('said') ? html`<p class="fact"><b>AI 답변</b> ${x.gen}</p>` : ''}<p class="fact"><b>공시</b> ${x.ftc}</p></li>`)}</ol>
-<div class="write" hidden><label for="ans">들은 답</label><textarea id="ans" rows="2" maxlength="500" placeholder="들은 그대로 짧게"></textarea><ul class="slips" aria-live="polite"></ul>
+    body: html`<section class="table one" data-ask="${slug}" data-name="${b.name}" data-week="${d.gen.week}" data-f="${JSON.stringify(facts(f))}">
+<div class="theirs" aria-hidden="true"><p>${list[0]?.ask}</p></div>
+<div class="ours"><header><h1>${b.name} 상담 중</h1><p class="at" role="status">${list.length}개 중 1번째</p><a href="/b/${enc(slug)}">닫기</a></header>
+<ol class="qs">${list.map((x, i) => html`<li data-id="${x.id}" ${i ? 'hidden' : ''}><h2>${x.ask}</h2>${x.id.startsWith('said') ? html`<p class="fact"><b>AI 답변</b> ${x.gen}</p>` : ''}<p class="fact"><b>공시</b> ${x.ftc}</p></li>`)}</ol>
+<div class="write"><label for="ans">들은 답</label><textarea id="ans" rows="2" maxlength="500" placeholder="들은 그대로 짧게"></textarea><ul class="slips" aria-live="polite"></ul>
 <p class="acts"><button type="button" data-do="prev">이전</button><button type="button" data-do="dodge">답을 피함</button><button type="button" data-do="next">다음 질문</button></p>
 <p class="side"><button type="button" data-do="flip" aria-pressed="true">상대에게 보여 주기</button><a href="/say?b=${enc(slug)}">말로 적기</a></p></div>
 <div class="end" hidden><h2></h2><ul></ul><p class="acts"><button type="button" data-do="again">처음부터 다시 보기</button></p>${new Raw(strip(slug, 'ask'))}</div></div></section>`,

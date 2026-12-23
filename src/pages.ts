@@ -388,7 +388,7 @@ export function render(p: Page, origin: string, stale: string | null = null): st
 <title>${p.title}</title><meta name="description" content="${p.desc}">${p.noindex ? html`<meta name="robots" content="noindex">` : html`<link rel="canonical" href="${url}">`}
 <meta property="og:type" content="website"><meta property="og:site_name" content="도장 찍기 전"><meta property="og:title" content="${p.title}"><meta property="og:description" content="${p.desc}"><meta property="og:url" content="${url}"><meta property="og:image" content="${img}"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="${p.look ? '#24358F' : '#FDFDFB'}"><link rel="icon" href="/icon-192.png" type="image/png"><link rel="apple-touch-icon" href="/icon-apple.png"><link rel="manifest" href="/app.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="도장 찍기 전">
-${FONTS.slice(0, p.path === '/' ? 2 : 1).map((u) => html`<link rel="preload" href="${u}" as="font" type="font/woff2" crossorigin>`)}<link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="/style.css"></head>
+<link rel="stylesheet" href="/style.css"><link rel="preload" href="${FONTS[0]}" as="font" type="font/woff2" crossorigin></head>
 <body${p.look ? html` class="${p.look}"` : ''}><a class="skip" href="#main">본문으로</a><header class="bar"><a class="mark" href="/">도장 찍기 전</a><nav aria-label="주요"><a href="/my">상담철</a></nav></header>
 ${stale ? html`<p class="stale" role="status">새 주 측정을 아직 받지 못해 ${day(stale)} 자료를 보여 드립니다.</p>` : ''}<p class="slow" id="slow" role="status" hidden></p>
 <main id="main">${p.body}</main>

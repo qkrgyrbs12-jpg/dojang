@@ -64,9 +64,9 @@ ${num('m', '들은 월매출', s.who === 'heard' ? n(s.man) : '', '만원', 7)}$
 ${strip(b.slug, 'bell')}</div></section>`;
 }
 
-/** 진짜 탁상 벨 녹음(freesound 221515, CC0). 누르기 전에 받아 두고 누를 때 푼다 */
+/** 진짜 탁상 벨 녹음(freesound 221515, CC0). 누르면 바로 나게 미리 받아 풀어 둔다 */
 let raw = null, ding = null;
-const ready = () => (raw ??= fetch('/bell.mp3').then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => (raw = null)));
+const ready = () => (raw ??= fetch('/bell.mp3').then((r) => r.arrayBuffer()).then((b) => new OfflineAudioContext(1, 1, 44100).decodeAudioData(b)).then((b) => (ding = b)).catch(() => (raw = null)));
 
 let stop = () => {};
 
@@ -87,7 +87,7 @@ export function wire(root) {
     stop();
     let ctx = null, out = null;
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; ctx = new AudioContext(); ctx.resume(); out = ctx.createDynamicsCompressor(); out.connect(ctx.destination); } catch { ctx = null; }
-    const c = ctx, sound = ding ? Promise.resolve(ding) : c ? ready().then((b) => b && c.decodeAudioData(b.slice(0))).then((b) => (ding = b)).catch(() => null) : null;
+    const c = ctx, sound = ready();
     const ring = (b) => { if (!b || c.state === 'closed') return; const o = c.createBufferSource(); o.buffer = b; o.connect(out); o.start(); };
     const hit = () => { if (c) ding ? ring(ding) : sound.then(ring); press(); };
     const fast = (d.hours * 3600) / DAY, runs = [['said', d.said], ['filed', d.filed]].filter(([, m]) => m).map(([k, m]) => ({ k, times: pace(m, d).times }));
