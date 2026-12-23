@@ -57,7 +57,7 @@ export async function handle(req: Request, env: Env, now = Date.now()): Promise<
     return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map((p) => `<url><loc>${url.origin}${p}</loc><lastmod>${d.gen.week}</lastmod></url>`).join('')}</urlset>`, { headers: { 'content-type': 'application/xml; charset=utf-8' } });
   }
   if (parts.length > 2) return out(P.missing(url.pathname));
-  if (a === '' && parts.length === 1) return out(P.home(d, S.fill(d), S.dark()));
+  if (a === '' && parts.length === 1) return out(P.home(d, S.fill(d), S.dark(d)));
   if (a === 'sheet' && !b) return out(P.sheet(d, url.searchParams.getAll('b'), readBudget(url.searchParams.get('budget'))));
   if (a === 'b' && b) return out(P.brand(d, b));
   if (a === 'bell' && b) return out(S.bell(d, b, url.searchParams));

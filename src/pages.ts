@@ -92,6 +92,10 @@ const josa = (w: string, a: string, b: string) => { const c = w.charCodeAt(w.len
 const KIND = { sales: '매출', cost: '창업 비용', stores: '가맹점 수' };
 const slipOf = (d: Data, x: Said, tag = 'li') => new Raw(slip(x.c, facts(d.ftc[x.c.slug]), html`${josa(x.c.by, '이', '가')} 말한 <a href="/b/${enc(x.c.slug)}">${x.name}</a> ${KIND[x.c.k]}`.s, tag));
 
+/** 자료 옆에 붙이는 출처: 그 자료가 나온 GenRank 쪽과 측정 날짜. 브랜드를 주면 브랜드 쪽, 아니면 질문 쪽 */
+export const cite = (d: Data, b?: GenBrand): Raw => { const q = startup(d); return b
+  ? html`AI 답변 ${b.trials}개 중 ${b.named}개가 부른 브랜드입니다. <a href="${GR}/e/${enc(b.slug)}">GenRank.com에서 ${b.name} 보기</a>, ${day(d.gen.week)} 측정`
+  : html`AI 답변: <a href="${GR}/q/${q.slug}">GenRank.com 「${q.text}」</a>, ${day(d.gen.week)} 측정`; };
 const ai = (b: GenBrand) => html`<a href="${GR}/e/${enc(b.slug)}">AI 답변 ${n(b.trials)}개 중 ${n(b.named)}개</a>`;
 
 /** GenRank 와 공시를 맞대야만 나오는 한 문장 */
@@ -177,7 +181,7 @@ export function home(d: Data, open: Raw, dark: Raw): Page {
 <section class="pick">
   <h2 class="big">상담에 들고 갈<br>질문지도 만들어 드립니다.</h2>
   <p class="lead">AI가 창업하기 좋다고 부른 브랜드를 공정위 공시와 맞대어, 본사에 물을 말을 뽑아 드립니다.</p>
-  ${top ? html`<section class="first"><h2>이번 주 AI가 숫자까지 댄 말 ${n(talk.length)}번 중 ${n(talk.filter((x) => x.mark === '다름').length)}번은 공시와 달랐습니다.</h2><ul class="slips">${slipOf(d, top)}</ul></section>` : ''}
+  ${top ? html`<section class="first"><h2>이번 주 AI가 숫자까지 댄 말 ${n(talk.length)}번 중 ${n(talk.filter((x) => x.mark === '다름').length)}번은 공시와 달랐습니다.</h2><ul class="slips">${slipOf(d, top)}</ul><p class="src">AI 답변: <a href="${GR}/q/${top.q.slug}">GenRank.com 「${top.q.text}」</a>, ${day(d.gen.week)} 측정</p></section>` : ''}
   <p class="to"><a href="/say${top ? `?b=${enc(top.c.slug)}` : ''}">본사가 한 말도 맞대 보기</a></p>
   <section class="mine" hidden ${weekly(d)}><h2>적어 둔 질문지</h2><ul></ul></section>
   <form action="/sheet" method="get">
@@ -186,6 +190,7 @@ export function home(d: Data, open: Raw, dark: Raw): Page {
       <div class="find" hidden><input type="search" id="find" placeholder="브랜드 이름" aria-label="브랜드 이름으로 찾기"><select id="kind" aria-label="업종"><option value="">모든 업종</option>${mine.map((k) => html`<option>${k}</option>`)}</select></div>
       <ul class="brands">${list.map((b) => html`<li data-kind="${d.ftc[b.slug]!.kind}"><label><input type="checkbox" name="b" value="${b.slug}"><span>${b.name}</span><small>AI 답변 ${b.trials}개 중 ${b.named}개</small></label></li>`)}</ul>
       <p class="none" hidden>찾는 브랜드가 AI 답변에 없었습니다. <a href="/c/">업종별 목록</a>도 보세요.</p>
+      <p class="src">${cite(d)}</p>
     </fieldset>
     <p class="budget"><label for="budget">쓸 수 있는 돈</label><span class="won"><input id="budget" name="budget" inputmode="numeric" autocomplete="off"> 만원</span><small>안 적어도 됩니다. 적으면 넘는 금액을 물어봅니다.</small></p>
     <p class="go"><button type="submit">질문지 만들기</button><span role="status" id="msg"></span></p>
@@ -195,10 +200,11 @@ ${filed.length ? html`<section class="claim">
   <h2>AI가 창업하기 좋다고 부른 ${n(filed.length)}곳 중 <strong>${n(more.length)}곳</strong>은 끝난 가맹점이 새로 연 곳보다 많았습니다.</h2>
   ${marks(filed, more)}
   <p>AI가 부른 ${n(all.length)}개를 공정위 공시와 맞댄 결과입니다. 한 칸이 브랜드 하나입니다.</p>
+  <p class="src">${cite(d)}</p>
   <p class="to"><a href="/gap">${n(more.length)}곳 이름과 계산 보기</a></p>
 </section>` : ''}
 </div>
-${mv && mv.before ? html`<section class="news"><h2>지난번에 부른 ${n(mv.before)}곳 중 ${n(mv.left.length)}곳을 이번 주 AI는 부르지 않았습니다.</h2><p>대신 ${n(mv.came.length)}곳이 새로 나왔습니다. 추천은 매주 바뀌니 상담 전에 한 번 더 보세요.</p><p class="to"><a href="/week">이번 주 달라진 브랜드 보기</a></p></section>` : ''}
+${mv && mv.before ? html`<section class="news"><h2>지난번에 부른 ${n(mv.before)}곳 중 ${n(mv.left.length)}곳을 이번 주 AI는 부르지 않았습니다.</h2><p>대신 ${n(mv.came.length)}곳이 새로 나왔습니다. 추천은 매주 바뀌니 상담 전에 한 번 더 보세요.</p><p class="src">${cite(d)}</p><p class="to"><a href="/week">이번 주 달라진 브랜드 보기</a></p></section>` : ''}
 <section class="sample"><div><h2>브랜드를 고르면 이런 질문지가 나옵니다.</h2><p>질문마다 근거가 된 AI 답변과 공시를 같이 적습니다. 상담 자리에서 들은 답을 적고, 종이로 인쇄해 가져갈 수 있습니다.</p></div>${paper(d, list[0]!.slug, null, true)}</section>
 <section class="by"><h2>업종별로 보기</h2>
   <ul class="kinds">${ks.map(([k, v]) => html`<li><a href="/c/${enc(k)}">${k} <span>${v.length}</span></a></li>`)}</ul>

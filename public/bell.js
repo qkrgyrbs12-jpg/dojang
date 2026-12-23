@@ -61,6 +61,7 @@ ${s.quote ? `<p class="note">AI가 한 말: 「${esc(s.quote)}」 (${esc(s.by)},
 <form action="/bell/${encodeURIComponent(b.slug)}" method="get" class="set"><p>처음 값은 <a href="/how#survey">농식품부 조사</a>에서 ${esc(b.of ?? '외식업체')} ${n(b.n ?? 3138)}곳의 평균입니다. 우리 가게에 맞게 고치면 다시 셉니다.</p>
 ${num('m', '들은 월매출', s.who === 'heard' ? n(s.man) : '', '만원', 7)}${num('price', '손님 한 명', n(set.price), '원', 7)}${num('hours', '하루 영업', set.hours, '시간', 2)}${num('days', '한 달 영업', set.days, '일', 2)}<button type="submit">다시 세기</button></form>
 <p class="note">${filed ? `공시는 ${esc(b.yr)}년 공시(${Number(b.yr) - 1}년 실적)의 연평균매출을 12로 나눈 값입니다. ` : ''}종 한 번이 손님 한 명입니다. 매출이지 남는 돈이 아닙니다. 손님은 고르게 나눠 그렸고 실제로는 점심과 저녁에 몰립니다. 다르다고 거짓말이라는 뜻은 아닙니다.</p>
+<p class="note">AI 답변에 나온 브랜드에서 골랐습니다. <a href="https://www.genrank.com/ko-kr/e/${encodeURIComponent(b.slug)}">GenRank.com에서 ${name} 보기</a>, ${b.week.replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1년 $2월 $3일')} 측정</p>
 ${strip(b.slug, 'bell')}</div></section>`;
 }
 
