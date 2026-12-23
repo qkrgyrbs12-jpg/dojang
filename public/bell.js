@@ -32,7 +32,7 @@ const marks = (p, y, h) => p.times.map((t) => `M${(t % 3600).toFixed(1)} ${Math.
 const NOW = (k) => `<clipPath id="c-${k}"><rect width="3600" height="0"/><rect width="0" height="${ROW}"/></clipPath>`;
 
 /** 한 브랜드의 네 화면을 잇는 띠 */
-export const strip = (slug, here) => `<nav class="strip" aria-label="이 브랜드의 화면">${[['b', '질문지'], ['ask', '상담 중'], ['bell', '주문 종'], ['count', '가게 앞']].map(([k, t]) => (k === here ? `<span aria-current="page">${t}</span>` : `<a href="/${k}/${encodeURIComponent(slug)}">${t}</a>`)).join('')}</nav>`;
+export const strip = (slug, here, dark) => `<nav class="strip" aria-label="이 브랜드의 화면">${[['b', '질문지'], ['ask', '상담 중'], ['bell', '주문 종'], ['count', '가게 앞'], ...(dark ? [['lights', '문 닫은 곳']] : [])].map(([k, t]) => (k === here ? `<span aria-current="page">${t}</span>` : `<a href="/${k}/${encodeURIComponent(slug)}">${t}</a>`)).join('')}</nav>`;
 
 export const BELL = '<img class="cap" src="/bell-cap.webp" width="172" height="116" alt=""><img class="body" src="/bell.webp" width="720" height="761" alt="">';
 

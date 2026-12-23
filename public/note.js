@@ -1,6 +1,7 @@
 import { slips, start as startSay } from './say.js';
 import { start as startBell } from './bell.js';
 import { start as startApp } from './app.js';
+import { start as startLights } from './lights.js';
 
 /** 「3,000」「3000만」「1억 2천」을 만원으로. 읽을 수 없으면 null */
 export function parseManwon(s) {
@@ -43,7 +44,7 @@ export function waiting(ms) {
 
 /** 저장해 둔 질문지 한 장의 상태 한 줄 */
 export function progress(v, now, came, left, slug) {
-  const asked = Object.entries(v).filter(([, x]) => x === true).length, total = Number(v._total) || 0;
+  const asked = Object.entries(v).filter(([k, x]) => k[0] !== '_' && x === true).length, total = Number(v._total) || 0;
   const head = !asked ? '아직 물은 것 없음' : asked >= total ? '다 물었음' : `${total}개 중 ${asked}개 물음`;
   if (!v._week || v._week >= now) return head;
   return `${head}. ${left.includes(slug) ? '이번 주 AI 답변에서는 빠졌습니다.' : came.includes(slug) ? '이번 주 AI 답변에 다시 나왔습니다.' : '적은 뒤에 새 측정이 나왔습니다.'}`;
@@ -60,7 +61,7 @@ function start() {
     del(k) { try { localStorage.removeItem(k); } catch { this.ok = false; } },
   };
 
-  startSay(store); startApp(store, { progress, slips });
+  startSay(store); startApp(store, { progress, slips }); startLights(store);
   // 종에 적은 매출은 그 브랜드 질문지의 「본사가 말한 월매출」이 된다
   startBell((b, v) => { const k = 'dojang:' + b.slug, old = store.get(k); store.set(k, { ...old, m: v.toLocaleString('ko-KR'), _name: b.name, _week: old._week ?? b.week }); });
 

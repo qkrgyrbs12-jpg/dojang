@@ -46,8 +46,8 @@ export function start(store, { progress, slips }) {
 
   // 끊겨도 열리게: 쓰는 파일과 이 브랜드의 네 화면을 저장해 둔다
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then((r) => {
-    const m = /^\/(b|bell|ask|count)\/([^/]+)$/.exec(location.pathname);
-    r.active.postMessage({ keep: [...performance.getEntriesByType('resource').map((e) => e.name).filter((u) => !u.endsWith('/sw.js')), '/bell.mp3', '/bell.webp', '/bell-cap.webp', '/my', ...(m ? ['b', 'bell', 'ask', 'count'].map((k) => `/${k}/${m[2]}`) : [])] });
+    const m = /^\/(b|bell|ask|count|lights)\/([^/]+)$/.exec(location.pathname);
+    r.active.postMessage({ keep: [...performance.getEntriesByType('resource').map((e) => e.name).filter((u) => !u.endsWith('/sw.js')), '/bell.mp3', '/bell.webp', '/bell-cap.webp', '/my', ...(m ? ['b', 'bell', 'ask', 'count'].map((k) => `/${k}/${m[2]}`) : []), ...(m && (m[1] === 'lights' || $(`.strip a[href="/lights/${m[2]}"]`)) ? [`/lights/${m[2]}`, '/lights/land.json'] : [])] });
   }).catch(() => {});
 
   // 홈 화면에 두기. 이미 앱으로 열었으면 보이지 않는다
@@ -66,19 +66,22 @@ export function start(store, { progress, slips }) {
 
   function shelf() {
     let keys = []; try { keys = Object.keys(localStorage).filter((k) => k.startsWith('dojang:')); } catch { /* 저장을 막아 둔 브라우저 */ }
-    const all = keys.map((k) => ({ slug: k.slice(7), v: store.get(k) })).filter(({ v }) => Object.entries(v).some(([f, x]) => (f === '_told' || f === '_counts' ? x?.length : f[0] !== '_' && x))).sort((a, b) => (b.v._at ?? 0) - (a.v._at ?? 0));
+    const all = keys.map((k) => ({ slug: k.slice(7), v: store.get(k) })).filter(({ v }) => Object.entries(v).some(([f, x]) => (f === '_told' || f === '_counts' || f === '_asks' ? x?.length : f[0] !== '_' && x))).sort((a, b) => (b.v._at ?? 0) - (a.v._at ?? 0));
     if (!all.length) { if (app && !document.referrer) location.replace('/'); return; }
     const split = (s) => (s ? s.split('|') : []), { week, came, left } = files.dataset;
     $('.none', files).remove();
     $('ol', files).innerHTML = all.map(({ slug, v }) => { const c = v._counts?.length ? v._counts.reduce((t, r) => ({ sec: t.sec + r.sec, n: t.n + r.n })) : null, m = readMan(v.m);
-      return `<li><h2><a href="/ask/${enc(slug)}">${esc(v._name || slug)}</a></h2><p>${esc(progress(v, week, split(came), split(left), slug))}</p>${m ? `<p class="pen">월 ${n(m)}만원이라고 들음</p>` : ''}${c ? `<p class="pen">가게 앞 ${span(c.sec)}에 ${n(c.n)}명</p>` : ''}${strip(slug, '')}</li>`; }).join('');
+      return `<li><h2><a href="/ask/${enc(slug)}">${esc(v._name || slug)}</a></h2><p>${esc(progress(v, week, split(came), split(left), slug))}</p>${m ? `<p class="pen">월 ${n(m)}만원이라고 들음</p>` : ''}${c ? `<p class="pen">가게 앞 ${span(c.sec)}에 ${n(c.n)}명</p>` : ''}${v._asks?.length ? `<p class="pen">문 닫은 곳 ${v._asks.length}곳 물어보기</p>` : ''}${strip(slug, '', !!v._asks?.length)}</li>`; }).join('');
   }
 
   function asking() {
-    const key = 'dojang:' + table.dataset.ask, f = JSON.parse(table.dataset.f), items = $$('.qs li'), ans = $('#ans'), theirs = $('.theirs p'), list = $('.slips', table), end = $('.end'), write = $('.write');
+    const key = 'dojang:' + table.dataset.ask, f = JSON.parse(table.dataset.f), total = $$('.qs li').length, ans = $('#ans'), theirs = $('.theirs p');
+    // 문 닫은 곳에서 고른 매장 질문을 맨 앞에 놓는다
+    $('.qs').insertAdjacentHTML('afterbegin', (store.get(key)._asks ?? []).map((a) => `<li data-id="${esc(a.k)}"><h2>${esc(a.q)}</h2><p class="fact"><b>정부 기록</b> ${esc(a.f)}</p></li>`).join(''));
+    const items = $$('.qs li'), list = $('.slips', table), end = $('.end'), write = $('.write');
     let i = Math.max(0, items.findIndex((l) => store.get(key)[l.dataset.id] !== true));
     const id = () => items[i].dataset.id;
-    const save = (o) => { store.set(key, { ...store.get(key), ...o, _name: table.dataset.name, _week: table.dataset.week, _total: items.length }); if (!store.ok) $('.at').textContent = '저장할 수 없는 브라우저입니다. 따로 적어 두세요.'; };
+    const save = (o) => { store.set(key, { ...store.get(key), ...o, _name: table.dataset.name, _week: table.dataset.week, _total: total }); if (!store.ok) $('.at').textContent = '저장할 수 없는 브라우저입니다. 따로 적어 두세요.'; };
     const echo = () => { list.innerHTML = slips(ans.value, f).join(''); $('[data-do=dodge]').disabled = !!ans.value.trim(); ans.classList.toggle('pen', ans.value.length < 40); };
     const show = () => {
       const over = i >= items.length; write.hidden = over; end.hidden = !over; table.classList.toggle('over', over);

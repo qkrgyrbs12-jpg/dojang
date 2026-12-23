@@ -2,6 +2,7 @@ import { html, Raw } from './html.ts';
 import { STARTUP_QUESTION } from './refresh.ts';
 import { buildSheet, performed, won } from './sheet.ts';
 import { FONTS } from './fonts.ts';
+import { LIGHTS } from './lights.ts';
 import type { Claim, Filing, GenBrand, GenData, GenQuestion, Question } from './types.ts';
 // @ts-expect-error 브라우저와 같이 쓰는 순수 JS
 import { match, slip } from '../public/say.js';
@@ -161,7 +162,7 @@ ${sample ? html`<p class="more"><a href="/b/${enc(slug)}">이 브랜드 질문 $
 /** 창업 질문에 나왔고 공시가 이어진 브랜드 */
 export const listed = (d: Data) => startup(d).brands.filter((b) => d.ftc[b.slug]);
 
-export function home(d: Data, open: Raw): Page {
+export function home(d: Data, open: Raw, dark: Raw): Page {
   const q = startup(d);
   const list = listed(d);
   const ks = kinds(d);
@@ -172,7 +173,7 @@ export function home(d: Data, open: Raw): Page {
   return {
     title: '도장 찍기 전 | 가맹 상담 질문지', path: '/',
     desc: '본사가 말한 월매출을 주문이 울리는 소리로 듣고 공정위 공시와 견줍니다. AI가 창업하기 좋다고 부른 브랜드를 공정위 공시와 맞대어 물을 말을 뽑습니다.',
-    body: html`${open}<div class="desk">
+    body: html`${open}${dark}<div class="desk">
 <section class="pick">
   <h2 class="big">상담에 들고 갈<br>질문지도 만들어 드립니다.</h2>
   <p class="lead">AI가 창업하기 좋다고 부른 브랜드를 공정위 공시와 맞대어, 본사에 물을 말을 뽑아 드립니다.</p>
@@ -232,7 +233,7 @@ export function brand(d: Data, slug: string): Page {
   return {
     title: `${b.name} 가맹 상담에서 물을 것 | 도장 찍기 전`, path: `/b/${enc(slug)}`, og: slug,
     desc: `${b.name} 상담 전에 볼 질문지. 최근 4주 AI 답변 ${b.trials}개 가운데 ${b.named}개가 불렀습니다.${cost}`,
-    body: html`<div class="sheet-top"><h1>${b.name} 상담에서 물을 것</h1>${f ? new Raw(strip(slug, 'b')) : ''}${tools([slug])}</div>${paper(d, slug, null)}
+    body: html`<div class="sheet-top"><h1>${b.name} 상담에서 물을 것</h1>${f ? new Raw(strip(slug, 'b', slug in LIGHTS)) : ''}${tools([slug])}</div>${paper(d, slug, null)}
 ${same.length ? html`<nav class="same" aria-label="같은 업종"><h2>같은 ${f!.kind} 브랜드</h2><ul>${same.map((s) => html`<li><a href="/b/${enc(s)}">${findBrand(d, s)!.b.name}</a></li>`)}</ul></nav>` : ''}`,
   };
 }
@@ -363,6 +364,7 @@ export function how(d: Data): Page {
 <h2>공시</h2><p>공정거래위원회가 공공데이터포털에 연 <a href="https://www.data.go.kr/data/15110241/openapi.do">브랜드별 가맹점 현황</a>과 <a href="https://www.data.go.kr/data/15110265/openapi.do">브랜드별 창업 금액 현황</a>입니다. 공시한 해는 ${yrs}년이고, 브랜드마다 가장 최근 값을 씁니다. 가맹점 수와 매출은 공시한 해의 앞 해 실적입니다. 2025년 공시에는 2024년에 새로 연 곳과 끝난 곳이 들어 있습니다. 끝난 곳은 계약 종료와 계약 해지를 더한 수입니다. 창업 금액은 가맹금, 교육비, 보증금, 기타를 더한 값이라 점포 임차료는 따로 물어봐야 합니다.</p>
 <h2>이름을 맞춘 방법</h2><p>AI가 부른 이름과 공시에 등록된 이름은 자주 다릅니다. 「메가커피」의 공시 이름은 「메가엠지씨커피」입니다. AI가 한 브랜드를 두 이름으로 부르면 한 번만 셉니다. 후보를 자동으로 뽑고 한 건씩 읽어 ${n(f.length)}개를 이었습니다. 같은 브랜드인지 확실하지 않으면 잇지 않고 「공시에서 찾지 못함」이라고 적습니다.</p>
 <h2>말을 맞대는 방법</h2><p>AI 답변과 상담에서 들은 말에서 매출, 창업 비용, 가맹점 수, 끝난 곳을 말한 숫자만 정해진 규칙으로 골라 공시와 견줍니다. 어느 브랜드의 무슨 숫자인지 말에 분명히 없으면 버립니다. AI 답변은 전체를 저장하지 않고 숫자가 든 한 토막만 남깁니다. 규칙은 이 사이트 코드의 public/say.js 한 파일에 있습니다.</p>
+<h2 id="lights">문 닫은 곳을 찾은 방법</h2><p>행정안전부가 여는 전국 <a href="https://www.data.go.kr/data/15045016/fileData.do">일반음식점</a>과 <a href="https://www.data.go.kr/data/15006730/fileData.do">휴게음식점</a> 인허가 기록에서 상호로 브랜드를 찾았습니다. 폐업한 자리나 100미터 안에서 같은 브랜드가 이어지면 주인이 바뀌거나 옆으로 옮긴 것으로 보고 뺐습니다. 이렇게 센 폐점 수를 같은 해 공정위 공시와 견주어, 매장 수가 20% 넘게 다르거나 폐점 수가 공시의 절반이 안 되거나 20% 넘게 많은 브랜드는 싣지 않았습니다.</p><p>간판을 바꿔 계속 장사하는 곳은 기록에 폐업으로 남지 않아 빠집니다. 허가일은 앞 가게의 것이 남아 있는 때가 있어 몇 달 만에 닫았는지는 적지 않습니다. 자리는 1킬로미터 단위로 뭉뚱그렸고 점주 이름과 전화번호는 싣지 않습니다.</p>
 <h2 id="survey">매출을 손님 수로 바꾸는 방법</h2><p>농림축산식품부와 한국농촌경제연구원이 외식업체 3,138곳을 찾아가 물은 <a href="https://www.mafra.go.kr/bbs/home/798/594990/download.do">「2025 외식업체 경영실태 조사」</a>의 업종별 평균을 씁니다. 손님 한 명이 쓰는 돈은 표 67, 하루 영업시간은 표 24, 한 달 영업일은 표 25, 방문과 포장과 배달 손님 수는 표 60, 62, 61입니다. 월매출을 한 명이 쓰는 돈과 영업일로 나누면 하루 손님 수가 됩니다. 조사에 없는 업종은 전체 평균을 씁니다.</p>
 <p>이 방법이 얼마나 맞는지 같은 조사 안에서 거꾸로 계산해 봤습니다. 손님 수로 셈한 연매출은 조사된 연매출의 커피 0.99배, 제과 1.01배, 분식 1.04배, 한식 1.17배, 피자와 햄버거 1.21배, 치킨 1.30배였습니다. 치킨처럼 차이가 큰 업종은 실제 손님이 여기 나온 수보다 많을 수 있습니다. 브랜드마다 값이 다르니 아는 값이 있으면 고쳐 넣으세요.</p>
 <h2>하지 않는 것</h2><p>브랜드에 점수를 매기거나, 계약해도 되는지 판정하거나, 수익을 내다보지 않습니다. 공시는 지난 기록이고 본사가 낸 자료입니다. 계약 전에는 정보공개서 원문을 받아 읽고, 필요하면 가맹거래사와 상의하세요.</p>
@@ -387,11 +389,11 @@ export function render(p: Page, origin: string, stale: string | null = null): st
   return '<!doctype html>\n' + html`<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${p.title}</title><meta name="description" content="${p.desc}">${p.noindex ? html`<meta name="robots" content="noindex">` : html`<link rel="canonical" href="${url}">`}
 <meta property="og:type" content="website"><meta property="og:site_name" content="도장 찍기 전"><meta property="og:title" content="${p.title}"><meta property="og:description" content="${p.desc}"><meta property="og:url" content="${url}"><meta property="og:image" content="${img}"><meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="${p.look ? '#24358F' : '#FDFDFB'}"><link rel="icon" href="/icon-192.png" type="image/png"><link rel="apple-touch-icon" href="/icon-apple.png"><link rel="manifest" href="/app.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="도장 찍기 전">
+<meta name="theme-color" content="${p.look === 'on-lights' ? '#0C1236' : p.look ? '#24358F' : '#FDFDFB'}"><link rel="icon" href="/icon-192.png" type="image/png"><link rel="apple-touch-icon" href="/icon-apple.png"><link rel="manifest" href="/app.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="도장 찍기 전">
 <link rel="stylesheet" href="/style.css"><link rel="preload" href="${FONTS[0]}" as="font" type="font/woff2" crossorigin></head>
 <body${p.look ? html` class="${p.look}"` : ''}><a class="skip" href="#main">본문으로</a><header class="bar"><a class="mark" href="/">도장 찍기 전</a><nav aria-label="주요"><a href="/my">상담철</a></nav></header>
 ${stale ? html`<p class="stale" role="status">새 주 측정을 아직 받지 못해 ${day(stale)} 자료를 보여 드립니다.</p>` : ''}<p class="slow" id="slow" role="status" hidden></p>
 <main id="main">${p.body}</main>
-<footer class="foot"><p class="install" hidden></p><nav aria-label="더 보기"><a href="/say">말 맞대기</a><a href="/week">이번 주</a><a href="/how">숫자의 출처</a></nav><p>출처: <a href="https://www.genrank.com">GenRank.com</a>, 공정거래위원회(공공데이터포털)</p><p>AI가 부른 순서는 품질이나 매출 순위가 아닙니다.</p></footer>
+<footer class="foot"><p class="install" hidden></p><nav aria-label="더 보기"><a href="/lights">문 닫은 곳</a><a href="/say">말 맞대기</a><a href="/week">이번 주</a><a href="/how">숫자의 출처</a></nav><p>출처: <a href="https://www.genrank.com">GenRank.com</a>, 공정거래위원회, 행정안전부(공공데이터포털)</p><p>AI가 부른 순서는 품질이나 매출 순위가 아닙니다.</p></footer>
 <script type="module" src="/note.js"></script></body></html>`.s;
 }

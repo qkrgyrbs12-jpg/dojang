@@ -8,7 +8,7 @@ R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); P = R + '/publi
 gen, ftc = (json.load(open(p)) for p in sys.argv[1:3])
 names = ''.join(b['name'] for q in gen['questions'] for b in q['brands'])
 data = ''.join(sorted(set(json.dumps([gen, ftc], ensure_ascii=False))))
-ui = ''.join(re.sub(r'^\s*(//|/?\*).*$', '', open(f).read(), flags=re.M) for f in ['src/pages.ts', 'src/steps.ts', 'src/sheet.ts', 'src/survey.ts', 'public/bell.js', 'public/app.js', 'public/note.js', 'public/say.js'] if os.path.exists(f))
+ui = ''.join(re.sub(r'^\s*(//|/?\*).*$', '', open(f).read(), flags=re.M) for f in ['src/pages.ts', 'src/steps.ts', 'src/sheet.ts', 'src/survey.ts', 'public/lights.js', 'public/bell.js', 'public/app.js', 'public/note.js', 'public/say.js'] if os.path.exists(f))
 ascii_ = ''.join(map(chr, range(0x20, 0x7f)))
 def rng(u):
     u = sorted(u); out = []; a = b = u[0]
@@ -18,7 +18,7 @@ def rng(u):
     return ','.join(out)
 for f in glob.glob(P + '/f/*'): os.remove(f)
 css = []; pre = []
-for fam, src, first, weight in [('Dojang Gothic', 'gothic', ascii_ + ui + data, 'font-weight:100 900;'), ('Dojang Pen', 'pen', ascii_ + names + '들은 그대로 짧게 월 만원이라고 들음 가게 앞 시간 분 초에 명', '')]:
+for fam, src, first, weight in [('Dojang Gothic', 'gothic', ascii_ + ui + data, 'font-weight:100 900;'), ('Dojang Pen', 'pen', ascii_ + names + '들은 그대로 짧게 문 닫은 곳 물어보기 월 만원이라고 들음 가게 앞 시간 분 초에 명', '')]:
     have = set(TTFont(f'{R}/scripts/fonts/{src}.woff2').getBestCmap()); core = have & set(map(ord, first))
     for tag, u in (('a', core), ('b', have - core)):
         o = subset.Options(); o.flavor = 'woff2'; o.layout_features = ['*']; o.recalc_timestamp = False

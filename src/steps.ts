@@ -2,6 +2,9 @@ import { html, Raw } from './html.ts';
 import { day, enc, facts, findBrand, GR, listed, missing, n, questions, said, tally, weekly, type Data, type Page } from './pages.ts';
 import { performed, won } from './sheet.ts';
 import { baseOf } from './survey.ts';
+import { AS_OF, BRANDS, LIGHTS, SHUT } from './lights.ts';
+// @ts-expect-error 브라우저와 같이 쓰는 순수 JS
+import { label, ym } from '../public/lights.js';
 // @ts-expect-error 브라우저와 같이 쓰는 순수 JS
 import { BELL, board, pace, readMan, readSet, strip } from '../public/bell.js';
 
@@ -75,7 +78,7 @@ export function ask(d: Data, slug: string): Page {
 <div class="write"><label for="ans">들은 답</label><textarea id="ans" rows="2" maxlength="500" placeholder="들은 그대로 짧게"></textarea><ul class="slips" aria-live="polite"></ul>
 <p class="acts"><button type="button" data-do="prev">이전</button><button type="button" data-do="dodge">답을 피함</button><button type="button" data-do="next">다음 질문</button></p>
 <p class="side"><button type="button" data-do="flip" aria-pressed="true">상대에게 보여 주기</button><a href="/say?b=${enc(slug)}">말로 적기</a></p></div>
-<div class="end" hidden><h2></h2><ul></ul><p class="acts"><button type="button" data-do="again">처음부터 다시 보기</button></p>${new Raw(strip(slug, 'ask'))}</div></div></section>`,
+<div class="end" hidden><h2></h2><ul></ul><p class="acts"><button type="button" data-do="again">처음부터 다시 보기</button></p>${new Raw(strip(slug, 'ask', slug in LIGHTS))}</div></div></section>`,
   };
 }
 
@@ -91,7 +94,7 @@ export function countPage(d: Data, slug: string): Page {
 <div class="before"><p class="big">사서 나오는 사람<br>한 명에 한 번씩,<br>30분만 세어 보세요.</p><p>화면 아무 데나 누르면 한 획이 그어집니다. 여럿이 같이 사면 사람 수만큼 누르세요. 휴대폰이 꺼졌다 켜져도 시간은 이어집니다.</p><p class="acts"><button type="button" data-do="start">세기 시작</button></p><noscript><p>세려면 자바스크립트를 켜 주세요.</p></noscript></div>
 <div class="run" hidden><button type="button" class="pad" data-do="tap" aria-label="한 명 세기"><b class="sum">0명</b><span class="jung" aria-hidden="true"></span></button><p class="left" role="timer"></p><div class="rule"><i></i></div><p class="acts"><button type="button" data-do="undo">하나 지우기</button><button type="button" data-do="stop">그만 세기</button></p></div>
 <div class="result" hidden></div>
-<p class="note">견주는 값: ${base.of} ${n(base.n)}곳 평균(<a href="/how#survey">농식품부 조사</a>)으로 손님 한 명 ${n(base.price)}원, 하루 ${base.hours}시간, 한 달 ${base.days}일. 손님 ${n(Math.round((1 - share) * 100))}%는 배달이라 가게 앞에서 보이지 않아 뺐습니다.</p>${new Raw(strip(slug, 'count'))}</section>`,
+<p class="note">견주는 값: ${base.of} ${n(base.n)}곳 평균(<a href="/how#survey">농식품부 조사</a>)으로 손님 한 명 ${n(base.price)}원, 하루 ${base.hours}시간, 한 달 ${base.days}일. 손님 ${n(Math.round((1 - share) * 100))}%는 배달이라 가게 앞에서 보이지 않아 뺐습니다.</p>${new Raw(strip(slug, 'count', slug in LIGHTS))}</section>`,
   };
 }
 
@@ -100,5 +103,42 @@ export function my(d: Data): Page {
   return {
     title: '상담철 | 도장 찍기 전', path: '/my', noindex: true, look: 'on-my', desc: '이 휴대폰에 적어 둔 상담 기록.',
     body: html`<section class="files" ${weekly(d)}><h1>상담철</h1><p class="none">아직 적은 것이 없습니다. <a href="/">첫 화면</a>에서 들은 매출을 적거나 질문지를 만들면 여기에 모입니다.</p><ol></ol><p class="note">기록은 이 휴대폰에만 있습니다. 브라우저 자료를 지우면 함께 지워집니다.</p></section>`,
+  };
+}
+
+/** 첫 화면의 밤 지도 */
+export const dark = (): Raw => html`<section class="night all" data-all><div class="map"><canvas role="img" aria-label="문 닫은 곳 ${n(SHUT)}곳을 찍은 지도"></canvas></div><div class="words"><h2>본사는 잘되는 매장만 보여 줍니다. 문 닫은 ${n(SHUT)}곳은 여기 있습니다.</h2><p>AI가 부른 브랜드 ${n(BRANDS)}개에서 2024년 1월부터 ${day(AS_OF)}까지 폐업한 매장입니다. 이름을 대고 왜 닫았는지 물어보세요.</p><p class="to"><a href="/lights">브랜드 골라 불 꺼 보기</a></p></div></section>`;
+
+export function lightsIndex(d: Data): Page {
+  const list = Object.entries(LIGHTS).filter(([s]) => findBrand(d, s) && d.ftc[s]).filter(([, l], i, a) => a.findIndex(([, x]) => x.id === l.id) === i).map(([s, l]) => ({ s, l, name: findBrand(d, s)!.b.name })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  return {
+    title: '브랜드마다 문 닫은 매장 | 도장 찍기 전', path: '/lights', desc: `AI가 부른 브랜드 ${list.length}개에서 2024년부터 문 닫은 매장을 정부 인허가 기록으로 찾아 지도에 찍었습니다.`,
+    body: html`<section class="list"><h1>문 닫은 매장을 보고 싶은 브랜드</h1><p class="lead">2024년 1월부터 ${day(AS_OF)}까지 폐업한 곳입니다. 가나다순이고, 많이 닫았다고 나쁜 브랜드라는 뜻은 아닙니다. 매장이 많으면 닫는 곳도 많습니다.</p>
+<ul class="rows two">${list.map(({ s, l, name }) => html`<li><a href="/lights/${enc(s)}">${name}</a><p>문 닫은 곳 ${n(l.gone)}, 영업 중 ${n(l.live)}</p></li>`)}</ul>
+<p class="src">공시와 숫자가 크게 다른 브랜드는 싣지 않았습니다. <a href="/how#lights">찾은 방법</a></p></section>`,
+  };
+}
+
+/** 불 꺼진 가게: 모두 켜 두고, 닫은 달에 하나씩 끈다 */
+export function lightsPage(d: Data, slug: string, raw: string): Page {
+  const hit = findBrand(d, slug), l = LIGHTS[slug], path = `/lights/${enc(slug)}`;
+  if (!hit || !d.ftc[slug]) return missing(path);
+  const { b } = hit;
+  if (!l || !raw) return { title: `${b.name} 문 닫은 곳 | 도장 찍기 전`, path, noindex: true, desc: '기록과 공시가 맞지 않는 브랜드입니다.', body: html`<section class="plain"><h1>${b.name}의 문 닫은 곳은 보여 드리지 않습니다.</h1><p>정부 인허가 기록에서 찾은 수가 공정위 공시와 크게 달라 믿기 어렵습니다. 본사에 최근 3년 폐점 매장 목록을 달라고 하세요. <a href="/lights">볼 수 있는 브랜드</a></p></section>` };
+  type Gone = [number, number, string, string, string];
+  const gone = (JSON.parse(raw) as { gone: Gone[] }).gone, areas = [...new Set(gone.map((g) => g[4].split(' ')[0]!))].sort((x, y) => x.localeCompare(y, 'ko')), off = gone.filter((g) => !g[0]).length;
+  const row = (g: Gone) => html`<li><p><b>${label(g)}</b><small>${g[4]}, ${ym(g[2])}</small></p><button type="button" aria-label="${label(g)} 질문에 넣기">묻기</button></li>`;
+  return {
+    title: `${b.name} 문 닫은 매장 ${n(l.gone)}곳 | 도장 찍기 전`, path, look: 'on-lights',
+    desc: `${b.name}에서 2024년 1월부터 ${day(AS_OF)}까지 문 닫은 매장 ${n(l.gone)}곳을 지도에서 보고, 이름을 대고 물을 질문을 만듭니다.`,
+    body: html`<section class="night" data-lights="${JSON.stringify({ slug, name: b.name, week: d.gen.week, asOf: AS_OF.slice(0, 7) })}">
+<header><h1>${b.name}, 문 닫은 ${n(l.gone)}곳</h1><p>불빛 하나가 매장 하나입니다. 스위치를 누르면 2024년 1월부터 문 닫은 곳이 닫은 달에 꺼집니다.</p></header>
+<div class="map"><canvas role="img" aria-label="${b.name} 매장 지도. 같은 내용이 아래 목록에 있습니다."></canvas><p class="clock"><b>2024년 1월</b><span>꺼진 곳 0</span></p>
+<button type="button" class="switch" aria-pressed="true" disabled><span></span><i>불 끄기</i></button><p class="tip" hidden>붉은 점을 누르면 어느 매장인지 나옵니다.</p><div class="card" role="status" hidden></div></div>
+<div class="shut"><h2>이름을 대고 물어보세요</h2><p class="area"><label>지역 <select><option value="">전국</option>${areas.map((a) => html`<option>${a}</option>`)}</select></label></p>
+<p class="asked" hidden><b></b> <a href="/ask/${enc(slug)}">상담 중 화면에서 보기</a></p><p class="full" role="status" hidden>질문은 다섯 개까지 넣을 수 있습니다. 하나를 빼고 넣으세요.</p>
+<ol>${gone.slice(0, 12).map(row)}</ol>${gone.length > 12 ? html`<details><summary>나머지 ${n(gone.length - 12)}곳</summary><ol>${gone.slice(12).map(row)}</ol></details>` : ''}
+<p class="note">${l.yr}년에 끝난 가맹점은 공시로 ${n(l.filed)}곳, 이 기록에서는 ${n(l.found)}곳입니다. 간판만 바꾼 곳은 폐업으로 남지 않고, 직영점이 섞일 수 있어 두 수가 다릅니다.${off ? ` 자리가 안 적힌 ${n(off)}곳은 목록에만 있습니다.` : ''} 지금 영업 중인 ${n(l.live)}곳은 나중에 연 곳도 처음부터 켜 둡니다. 폐업이 곧 실패는 아닙니다. 이사나 점주 사정일 수도 있으니 이유를 물어보세요. 출처: 행정안전부 인허가 기록, ${day(AS_OF)}까지. <a href="/how#lights">찾은 방법</a></p>${new Raw(strip(slug, 'lights', true))}</div>
+<script type="application/json" id="lights">${new Raw(raw.replace(/</g, '\\u003c'))}</script></section>`,
   };
 }
