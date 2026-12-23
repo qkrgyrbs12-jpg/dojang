@@ -6,7 +6,7 @@ interface Env extends RefreshEnv { PREVIEW?: string; ASSETS: { fetch(r: Request)
 
 const HEAD = {
   'content-type': 'text/html; charset=utf-8',
-  'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'strict-origin-when-cross-origin',
 };
@@ -59,6 +59,9 @@ export async function handle(req: Request, env: Env, now = Date.now()): Promise<
   if (a === 'b' && b) return out(P.brand(d, b));
   if (a === 'bell' && b) return out(S.bell(d, b, url.searchParams));
   if (a === 'bell') { const s = url.searchParams.get('b'), m = url.searchParams.get('m'); return new Response(null, { status: 303, headers: { location: s ? `/bell/${encodeURIComponent(s)}${m ? `?m=${encodeURIComponent(m)}` : ''}` : '/' } }); }
+  if (a === 'ask' && b) return out(S.ask(d, b));
+  if (a === 'count' && b) return out(S.countPage(d, b));
+  if (a === 'my' && parts.length === 1) return out(S.my(d));
   if (a === 'pace' && parts.length === 1) return out(S.pacePage(d));
   if (a === 'c') return out(b ? P.kind(d, b) : P.kindIndex(d));
   if (a === 'q' && b) return out(P.question(d, b));

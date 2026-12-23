@@ -6,26 +6,27 @@ import { handle } from '../src/index.ts';
 
 const set = readSet(() => null);
 
-test('매출을 주문 간격으로', () => {
-  const a = pace(5000), b = pace(1310);
+test('매출을 손님 간격으로', () => {
+  const one = { price: 10000, hours: 10, days: 30 }, a = pace(5000, one), b = pace(1310, one);
   assert.deepEqual([a.times.length, Math.round(a.every)], [167, 216]);
   assert.deepEqual([b.times.length, Math.round(b.every)], [44, 824]);
   assert.ok(a.times.at(-1)! < 36000);
-  assert.equal(pace(1).times.length, 0, '하루 한 번이 안 되면 울리지 않는다');
-  assert.ok(pace(100000, { price: 1000 }).dense);
+  assert.equal(pace(1, one).times.length, 0, '하루 한 번이 안 되면 울리지 않는다');
+  assert.ok(pace(100000, { ...one, price: 1000 }).dense);
 });
 
 test('적은 매출과 가정 읽기', () => {
   for (const [s, v] of [['5,000', 5000], ['3천', 3000], ['1억 2천', 12000], ['0', null], ['abc', null], ['20억', null], [null, null]] as const) assert.equal(readMan(s), v, String(s));
   const g = (o: Record<string, string>) => readSet((k: string) => o[k] ?? null);
   assert.deepEqual(g({ price: '8,000', hours: '12', days: '26' }), { price: 8000, hours: 12, days: 26 });
-  assert.deepEqual(g({ price: '0', hours: '99', days: 'x' }), { price: 10000, hours: 10, days: 30 });
+  assert.deepEqual(g({ price: '0', hours: '99', days: 'x' }), { price: 14309, hours: 10.6, days: 27.7 });
+  assert.deepEqual(readSet((k: string) => ({ hours: '10.5' } as Record<string, string>)[k] ?? null, { price: 5704, hours: 11.4, days: 28 }), { price: 5704, hours: 10.5, days: 28 });
 });
 
 test('종 화면은 출처를 가르고 이름을 글자로만 쓴다', () => {
   const b = { slug: 'x', name: '<b>"가', avg: 157200, yr: '2025', week: '2026-12-20' };
   const h = board(b, { man: 5000, who: 'heard' }, set);
-  assert.match(h, /들은 말대로면/); assert.match(h, /167번/); assert.match(h, /44번/); assert.match(h, /3\.8배/);
+  assert.match(h, /들은 말대로면/); assert.match(h, /126명/); assert.match(h, /33명/); assert.match(h, /3\.8배/);
   assert.match(h, /2025년 공시\(2024년 실적\)/);
   assert.ok(!h.includes('<b>"가') && !/undefined|NaN|\[object|null</.test(h));
   assert.match(board(b, { man: 5000, who: 'ex' }, set), /예로 월 5,000만원이면/);
@@ -45,7 +46,7 @@ const env = { GENRANK_API_KEY: '', KV: { get: async (k: string) => kv[k] ?? null
 const get = async (p: string) => { const r = await handle(new Request('https://d.test' + p), env); return { r, t: await r.text() }; };
 
 test('종 주소', async () => {
-  assert.match((await get('/bell/low?m=5000')).t, /들은 말대로면[\s\S]*167번[\s\S]*44번/);
+  assert.match((await get('/bell/low?m=5000')).t, /들은 말대로면[\s\S]*106명[\s\S]*28명[\s\S]*치킨집 172곳/);
   assert.match((await get('/bell/high')).t, /이번 주 AI 말대로면[\s\S]*월 5,000만원/);
   assert.match((await get('/bell/low')).t, /예로 월 5,000만원이면/);
   assert.match((await get('/bell/low?m=abc')).t, /읽지 못했습니다/);
@@ -62,7 +63,7 @@ test('종 주소', async () => {
 test('월 2,000만원에 못 미치는 곳은 이름과 계산을 모두 밝힌다', async () => {
   const { r, t } = await get('/pace');
   assert.equal(r.status, 200);
-  assert.match(t, /2곳 중 1곳/); assert.match(t, /낮은집/); assert.match(t, /1,310만원/); assert.match(t, /하루 44번/);
+  assert.match(t, /2곳 중 1곳/); assert.match(t, /낮은집/); assert.match(t, /1,310만원/); assert.match(t, /하루 28명/);
   assert.ok(!t.includes('높은집'));
   assert.match((await get('/')).t, /부른 2곳 중 <strong>1곳<\/strong>은 가맹점 평균매출이/);
   const map = (await get('/sitemap.xml')).t;

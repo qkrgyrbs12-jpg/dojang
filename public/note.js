@@ -1,5 +1,6 @@
 import { slips, start as startSay } from './say.js';
 import { start as startBell } from './bell.js';
+import { start as startApp } from './app.js';
 
 /** 「3,000」「3000만」「1억 2천」을 만원으로. 읽을 수 없으면 null */
 export function parseManwon(s) {
@@ -25,7 +26,7 @@ export function compare(kind, typed, filed) {
   const base = kind === 'm' ? filed / 12 / 10 : filed / 10;
   const gap = Math.round(v - base);
   const what = kind === 'm' ? '공시 월평균' : '공시 합계';
-  if (Math.abs(gap) < Math.max(1, base * 0.03)) return `${what}과 거의 같습니다.`;
+  if (Math.abs(gap) < Math.max(1, base * 0.05)) return `${what}과 거의 같습니다.`;
   const more = gap > 0;
   const next = kind === 'm'
     ? (more ? '「평균보다 높은 근거는 무엇이고, 그 매장은 어디인가요?」' : '「평균보다 낮게 보는 이유는 무엇인가요?」')
@@ -55,11 +56,11 @@ function start() {
   const store = {
     ok: true,
     get(k) { try { return JSON.parse(localStorage.getItem(k) ?? '{}') ?? {}; } catch { this.ok = false; return {}; } },
-    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); this.ok = true; } catch { this.ok = false; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify({ ...v, _at: Date.now() })); this.ok = true; } catch { this.ok = false; } },
     del(k) { try { localStorage.removeItem(k); } catch { this.ok = false; } },
   };
 
-  startSay(store);
+  startSay(store); startApp(store, { progress, slips });
   // 종에 적은 매출은 그 브랜드 질문지의 「본사가 말한 월매출」이 된다
   startBell((b, v) => { const k = 'dojang:' + b.slug, old = store.get(k); store.set(k, { ...old, m: v.toLocaleString('ko-KR'), _name: b.name, _week: old._week ?? b.week }); });
 
@@ -68,8 +69,8 @@ function start() {
   const quiet = () => { clearInterval(timer); slow.hidden = true; slow.textContent = ''; $$('[aria-busy]').forEach((b) => b.removeAttribute('aria-busy')); };
   const tell = (t) => { if (slow.textContent !== t) slow.textContent = t; slow.hidden = !t; };
   const leave = () => { quiet(); const t0 = Date.now(); timer = setInterval(() => { const ms = Date.now() - t0; tell(waiting(ms)); if (ms >= 10000) { clearInterval(timer); $$('[aria-busy]').forEach((b) => b.removeAttribute('aria-busy')); } }, 250); };
-  const offline = (e) => { if (navigator.onLine) return false; e.preventDefault(); tell('인터넷이 끊겨 있습니다. 연결한 뒤 다시 눌러 주세요. 적은 내용은 그대로 있습니다.'); return true; };
-  addEventListener('pageshow', quiet); addEventListener('online', quiet);
+  const offline = (e) => { if (navigator.onLine || navigator.serviceWorker?.controller) return false; e.preventDefault(); tell('인터넷이 끊겨 있습니다. 연결한 뒤 다시 눌러 주세요. 적은 내용은 그대로 있습니다.'); return true; };
+  addEventListener('pageshow', () => { quiet(); if (!navigator.onLine) tell('인터넷이 끊겨 저장해 둔 화면을 보여 드립니다. 적는 것은 그대로 저장됩니다.'); }); addEventListener('online', quiet);
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href^="/"]');
     if (a && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.shiftKey && !offline(e)) leave();
@@ -146,7 +147,7 @@ function start() {
     const fill = () => { const v = store.get(key); told.innerHTML = (Array.isArray(v._told) ? v._told : []).flatMap((t) => slips(t, JSON.parse(told.dataset.told))).join(''); for (const f of fields) { if (f.type === 'checkbox') f.checked = v[f.dataset.k] === true; else f.value = typeof v[f.dataset.k] === 'string' ? v[f.dataset.k] : ''; } draw(); };
     fill();
     p.addEventListener('input', () => {
-      store.set(key, { _told: store.get(key)._told, ...Object.fromEntries(fields.map((f) => [f.dataset.k, f.type === 'checkbox' ? f.checked : f.value])), _name: p.dataset.name, _week: p.dataset.week, _total: checks.length });
+      store.set(key, { ...store.get(key), ...Object.fromEntries(fields.map((f) => [f.dataset.k, f.type === 'checkbox' ? f.checked : f.value])), _name: p.dataset.name, _week: p.dataset.week, _total: checks.length });
       if (!store.ok) say('이 브라우저에는 저장할 수 없습니다. 닫기 전에 인쇄해 두세요.');
       draw();
     });

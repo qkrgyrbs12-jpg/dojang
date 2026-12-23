@@ -11,7 +11,7 @@ const esc = (s) => s.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`);
 (async () => {
   const ftc = read(process.argv[3]);
   const names = new Map(read(process.argv[2]).questions.flatMap((q) => q.brands.map((b) => [b.slug, b.name])));
-  const font = fs.readFileSync(path.join(root, 'gothic.woff2')).toString('base64');
+  const font = fs.readFileSync(path.join(__dirname, 'fonts/gothic.woff2')).toString('base64');
   const page = await (await chromium.launch()).newPage({ viewport: { width: 1200, height: 630 } });
   await page.setContent(`<style>@font-face{font-family:G;src:url(data:font/woff2;base64,${font});font-weight:100 900}
     body{margin:0;background:#F3F5F2;color:#17201B;font-family:G;height:630px;padding:56px;box-sizing:border-box;word-break:keep-all}
