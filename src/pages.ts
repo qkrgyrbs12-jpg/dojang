@@ -6,12 +6,12 @@ import type { Claim, Filing, GenBrand, GenData, GenQuestion } from './types.ts';
 import { match, slip } from '../public/say.js';
 
 export interface Data { gen: GenData; ftc: Record<string, Filing> }
-export interface Page { status?: number; title: string; desc: string; path: string; og?: string; noindex?: boolean; body: Raw }
+export interface Page { status?: number; title: string; desc: string; path: string; og?: string; look?: string; noindex?: boolean; body: Raw }
 
-const GR = 'https://www.genrank.com/ko-kr';
-const n = (v: number) => v.toLocaleString('ko-KR');
-const enc = encodeURIComponent;
-const day = (w: string) => { const [y, m, d] = w.split('-'); return `${y}년 ${Number(m)}월 ${Number(d)}일`; };
+export const GR = 'https://www.genrank.com/ko-kr';
+export const n = (v: number) => v.toLocaleString('ko-KR');
+export const enc = encodeURIComponent;
+export const day = (w: string) => { const [y, m, d] = w.split('-'); return `${y}년 ${Number(m)}월 ${Number(d)}일`; };
 const gone = (f: Filing) => (f.stores ? f.stores.ended + f.stores.cancelled : 0);
 
 /** 창업 질문에 나왔으면 그것을, 아니면 가장 많이 불린 질문을 쓴다. */
@@ -146,9 +146,12 @@ ${sample ? html`<p class="more"><a href="/b/${enc(slug)}">이 브랜드 질문 $
 </article>`;
 }
 
-export function home(d: Data): Page {
+/** 창업 질문에 나왔고 공시가 이어진 브랜드 */
+export const listed = (d: Data) => startup(d).brands.filter((b) => d.ftc[b.slug]);
+
+export function home(d: Data, open: Raw): Page {
   const q = startup(d);
-  const list = q.brands.filter((b) => d.ftc[b.slug]);
+  const list = listed(d);
   const ks = kinds(d);
   const { all, filed, more } = tally(d);
   const mv = moved(d, q);
@@ -156,10 +159,10 @@ export function home(d: Data): Page {
   const mine = [...new Set(list.map((b) => d.ftc[b.slug]!.kind))].sort((a, b) => a.localeCompare(b, 'ko'));
   return {
     title: '도장 찍기 전 | 가맹 상담 질문지', path: '/',
-    desc: '내일 가맹 상담이면 이 질문지를 들고 가세요. AI가 창업하기 좋다고 부른 브랜드를 공정위 공시와 맞대어 물을 말을 뽑습니다.',
-    body: html`<div class="desk">
+    desc: '본사가 말한 월매출을 주문이 울리는 소리로 듣고 공정위 공시와 견줍니다. AI가 창업하기 좋다고 부른 브랜드를 공정위 공시와 맞대어 물을 말을 뽑습니다.',
+    body: html`${open}<div class="desk">
 <section class="pick">
-  <h1>내일 가맹 상담이면,<br>이 질문지 들고 가세요.</h1>
+  <h2 class="big">상담에 들고 갈<br>질문지도 만들어 드립니다.</h2>
   <p class="lead">AI가 창업하기 좋다고 부른 브랜드를 공정위 공시와 맞대어, 본사에 물을 말을 뽑아 드립니다.</p>
   ${top ? html`<section class="first"><h2>이번 주 AI가 숫자까지 댄 말 ${n(talk.length)}번 중 ${n(talk.filter((x) => x.mark === '다름').length)}번은 공시와 달랐습니다.</h2><ul class="slips">${slipOf(d, top)}</ul></section>` : ''}
   <p class="to"><a href="/say${top ? `?b=${enc(top.c.slug)}` : ''}">본사가 한 말도 맞대 보기</a></p>
@@ -349,7 +352,8 @@ export function how(d: Data): Page {
 <h2>이름을 맞춘 방법</h2><p>AI가 부른 이름과 공시에 등록된 이름은 자주 다릅니다. 「메가커피」의 공시 이름은 「메가엠지씨커피」입니다. AI가 한 브랜드를 두 이름으로 부르면 한 번만 셉니다. 후보를 자동으로 뽑고 한 건씩 읽어 ${n(f.length)}개를 이었습니다. 같은 브랜드인지 확실하지 않으면 잇지 않고 「공시에서 찾지 못함」이라고 적습니다.</p>
 <h2>말을 맞대는 방법</h2><p>AI 답변과 상담에서 들은 말에서 매출, 창업 비용, 가맹점 수, 끝난 곳을 말한 숫자만 정해진 규칙으로 골라 공시와 견줍니다. 어느 브랜드의 무슨 숫자인지 말에 분명히 없으면 버립니다. AI 답변은 전체를 저장하지 않고 숫자가 든 한 토막만 남깁니다. 규칙은 이 사이트 코드의 public/say.js 한 파일에 있습니다.</p>
 <h2>하지 않는 것</h2><p>브랜드에 점수를 매기거나, 계약해도 되는지 판정하거나, 수익을 내다보지 않습니다. 공시는 지난 기록이고 본사가 낸 자료입니다. 계약 전에는 정보공개서 원문을 받아 읽고, 필요하면 가맹거래사와 상의하세요.</p>
-<h2>만든 사람</h2><p>박효균이 개인으로 만들었습니다. 가맹 모집 홈페이지를 만드는 회사에서 일합니다. 거래하는 브랜드라고 다르게 보여 주지 않으며, 돈을 받고 넣은 브랜드는 없습니다.</p></section>`,
+<h2>만든 사람</h2><p>박효균이 개인으로 만들었습니다. 가맹 모집 홈페이지를 만드는 회사에서 일합니다. 거래하는 브랜드라고 다르게 보여 주지 않으며, 돈을 받고 넣은 브랜드는 없습니다.</p>
+<h2>벨 사진</h2><p><a href="https://www.flickr.com/photos/langecom/8700102245/">「IMG_3644 Bell, close up」</a>, Johan Lange, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>. 배경을 지우고 색을 고쳤습니다. 벨 소리는 녹음이 아니라 브라우저가 만듭니다.</p></section>`,
   };
 }
 
@@ -369,8 +373,8 @@ export function render(p: Page, origin: string, stale: string | null = null): st
   return '<!doctype html>\n' + html`<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${p.title}</title><meta name="description" content="${p.desc}">${p.noindex ? html`<meta name="robots" content="noindex">` : html`<link rel="canonical" href="${url}">`}
 <meta property="og:type" content="website"><meta property="og:site_name" content="도장 찍기 전"><meta property="og:title" content="${p.title}"><meta property="og:description" content="${p.desc}"><meta property="og:url" content="${url}"><meta property="og:image" content="${img}"><meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#F3F5F2"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="preload" href="/gothic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/style.css"></head>
-<body><a class="skip" href="#main">본문으로</a><header class="bar"><a class="mark" href="/">도장 찍기 전</a><nav aria-label="주요"><a href="/say">말 맞대기</a><a href="/week">이번 주</a><a href="/how">숫자의 출처</a></nav></header>
+<meta name="theme-color" content="${p.look ? '#24358F' : '#FDFDFB'}"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="preload" href="/gothic.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/style.css"></head>
+<body${p.look ? html` class="${p.look}"` : ''}><a class="skip" href="#main">본문으로</a><header class="bar"><a class="mark" href="/">도장 찍기 전</a><nav aria-label="주요"><a href="/say">말 맞대기</a><a href="/week">이번 주</a><a href="/how">숫자의 출처</a></nav></header>
 ${stale ? html`<p class="stale" role="status">새 주 측정을 아직 받지 못해 ${day(stale)} 자료를 보여 드립니다.</p>` : ''}<p class="slow" id="slow" role="status" hidden></p>
 <main id="main">${p.body}</main>
 <footer class="foot"><p>출처: <a href="https://www.genrank.com">GenRank.com</a>, 공정거래위원회(공공데이터포털)</p><p>AI가 부른 순서는 품질이나 매출 순위가 아닙니다.</p></footer>

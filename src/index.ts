@@ -1,4 +1,5 @@
 import * as P from './pages.ts';
+import * as S from './steps.ts';
 import { refresh, type Env as RefreshEnv } from './refresh.ts';
 
 interface Env extends RefreshEnv { PREVIEW?: string; ASSETS: { fetch(r: Request): Promise<Response> } }
@@ -47,14 +48,18 @@ export async function handle(req: Request, env: Env, now = Date.now()): Promise<
   function route(d: P.Data): Response {
 
   if (a === 'sitemap.xml') {
-    const paths = ['/', '/say', '/gap', '/week', '/c/', '/how', ...P.kinds(d).map(([k]) => `/c/${encodeURIComponent(k)}`), ...d.gen.questions.map((q) => `/q/${q.slug}`),
-      ...new Set(d.gen.questions.flatMap((q) => q.brands.map((x) => x.slug)).filter((s) => d.ftc[s]).map((s) => `/b/${encodeURIComponent(s)}`))];
+    const paths = ['/', '/say', '/gap', '/pace', '/week', '/c/', '/how', ...P.kinds(d).map(([k]) => `/c/${encodeURIComponent(k)}`), ...d.gen.questions.map((q) => `/q/${q.slug}`),
+      ...new Set(d.gen.questions.flatMap((q) => q.brands.map((x) => x.slug)).filter((s) => d.ftc[s]).map((s) => `/b/${encodeURIComponent(s)}`)),
+      ...P.listed(d).filter((x) => d.ftc[x.slug]!.stores?.avgSales).map((x) => `/bell/${encodeURIComponent(x.slug)}`)];
     return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map((p) => `<url><loc>${url.origin}${p}</loc><lastmod>${d.gen.week}</lastmod></url>`).join('')}</urlset>`, { headers: { 'content-type': 'application/xml; charset=utf-8' } });
   }
   if (parts.length > 2) return out(P.missing(url.pathname));
-  if (a === '' && parts.length === 1) return out(P.home(d));
+  if (a === '' && parts.length === 1) return out(P.home(d, S.fill(d)));
   if (a === 'sheet' && !b) return out(P.sheet(d, url.searchParams.getAll('b'), readBudget(url.searchParams.get('budget'))));
   if (a === 'b' && b) return out(P.brand(d, b));
+  if (a === 'bell' && b) return out(S.bell(d, b, url.searchParams));
+  if (a === 'bell') { const s = url.searchParams.get('b'), m = url.searchParams.get('m'); return new Response(null, { status: 303, headers: { location: s ? `/bell/${encodeURIComponent(s)}${m ? `?m=${encodeURIComponent(m)}` : ''}` : '/' } }); }
+  if (a === 'pace' && parts.length === 1) return out(S.pacePage(d));
   if (a === 'c') return out(b ? P.kind(d, b) : P.kindIndex(d));
   if (a === 'q' && b) return out(P.question(d, b));
   if (a === 'say' && parts.length === 1) return out(P.say(d, url.searchParams.get('b')));

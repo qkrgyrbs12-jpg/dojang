@@ -1,4 +1,5 @@
 import { slips, start as startSay } from './say.js';
+import { start as startBell } from './bell.js';
 
 /** 「3,000」「3000만」「1억 2천」을 만원으로. 읽을 수 없으면 null */
 export function parseManwon(s) {
@@ -59,6 +60,8 @@ function start() {
   };
 
   startSay(store);
+  // 종에 적은 매출은 그 브랜드 질문지의 「본사가 말한 월매출」이 된다
+  startBell((b, v) => { const k = 'dojang:' + b.slug, old = store.get(k); store.set(k, { ...old, m: v.toLocaleString('ko-KR'), _name: b.name, _week: old._week ?? b.week }); });
 
   // 느리거나 끊겼을 때: 다음 쪽이 열릴 때까지 시간을 재서 알린다
   const slow = $('#slow'); let timer;
@@ -108,7 +111,7 @@ function start() {
     $('.brands').addEventListener('change', (e) => {
       if (count() > 3) { e.target.checked = false; msg.textContent = '한 번에 3개까지 고를 수 있습니다.'; } else msg.textContent = count() ? `${count()}개 골랐습니다.` : '';
     });
-    $('form').addEventListener('submit', (e) => {
+    $('.pick form').addEventListener('submit', (e) => {
       const b = $('#budget');
       if (!count()) { e.preventDefault(); msg.textContent = '브랜드를 하나 이상 골라 주세요.'; $('.brands input').focus(); return; }
       if (b.value.trim()) {
