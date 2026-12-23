@@ -114,8 +114,9 @@ export function lightsIndex(d: Data): Page {
   return {
     title: '브랜드마다 문 닫은 매장 | 도장 찍기 전', path: '/lights', desc: `AI가 부른 브랜드 ${list.length}개에서 2024년부터 문 닫은 매장을 정부 인허가 기록으로 찾아 지도에 찍었습니다.`,
     body: html`<section class="list"><h1>문 닫은 매장을 보고 싶은 브랜드</h1><p class="lead">2024년 1월부터 ${day(AS_OF)}까지 폐업한 곳입니다. 가나다순이고, 많이 닫았다고 나쁜 브랜드라는 뜻은 아닙니다. 매장이 많으면 닫는 곳도 많습니다.</p>
+<p class="src">${cite(d)}</p>
 <ul class="rows two">${list.map(({ s, l, name }) => html`<li><a href="/lights/${enc(s)}">${name}</a><p>문 닫은 곳 ${n(l.gone)}, 영업 중 ${n(l.live)}</p></li>`)}</ul>
-<p class="src">공시와 숫자가 크게 다른 브랜드는 싣지 않았습니다. <a href="/how#lights">찾은 방법</a>. ${cite(d)}</p></section>`,
+<p class="src">공시와 숫자가 크게 다른 브랜드는 싣지 않았습니다. <a href="/how#lights">찾은 방법</a></p></section>`,
   };
 }
 

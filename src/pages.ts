@@ -344,6 +344,7 @@ export function kindIndex(d: Data): Page {
   return {
     title: '업종별 브랜드 | 도장 찍기 전', path: '/c/', desc: 'AI 답변에 나온 외식 브랜드를 업종별로 모았습니다.',
     body: html`<section class="list"><h1>업종별로 찾기</h1><ul class="kinds">${kinds(d).map(([k, v]) => html`<li><a href="/c/${enc(k)}">${k} <span>${v.length}</span></a></li>`)}</ul>
+<p class="src">아래 질문 ${n(d.gen.questions.length)}개에 AI가 답하며 부른 브랜드입니다. <a href="https://www.genrank.com">GenRank.com</a>, ${day(d.gen.week)} 측정</p>
 <h2>AI에게 물은 말</h2><ul class="kinds">${d.gen.questions.map((q) => html`<li><a href="/q/${q.slug}">${q.text}</a></li>`)}</ul></section>`,
   };
 }
