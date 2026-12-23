@@ -330,7 +330,7 @@ button:disabled{opacity:.38;cursor:default}button:disabled:hover{background:none
 .night{background:#0C1236;color:#E9ECFA;margin-inline:calc(50% - 50vw);padding:1.6rem max(1.25rem,calc(50vw - 36rem)) 2.5rem}
 .night a{text-decoration-color:#7C88C4}
 .on-lights{background:#0C1236;color:#E9ECFA}.on-lights .foot{color:#A9B3D8}.on-lights #slow{color:var(--ink)}
-.night h1{font-size:clamp(1.6rem,6vw,2.6rem)}.night header p{margin-top:.6rem;color:#BAC3E6;max-width:32em}
+.night h1{font-size:clamp(1.6rem,6vw,2.6rem)}.night header p{min-height:3.3em;margin-top:.6rem;color:#BAC3E6;max-width:32em}
 .map{position:relative;margin-top:1rem}.map canvas{display:block;width:100%;height:min(68svh,40rem);touch-action:manipulation}
 .clock{position:absolute;left:0;top:.4rem;pointer-events:none}.clock b{display:block;font-size:1.3rem;font-weight:800;letter-spacing:-.02em;line-height:1.3}.clock span{color:#FF9A84;font-weight:700}
 .switch{position:absolute;right:0;bottom:.6rem;width:5.6rem;padding:0;border:0;background:none;color:inherit}.switch:hover{background:none;color:inherit}
@@ -338,7 +338,6 @@ button:disabled{opacity:.38;cursor:default}button:disabled:hover{background:none
 .switch span::before{content:"";position:absolute;inset:1.25rem 1.15rem;border-radius:4px;background:linear-gradient(#FFFEFA 48%,#D3CFC1 52%,#C4C0B1);box-shadow:0 0 0 1px #A9A595,0 -2px 4px rgba(0,0,0,.18) inset;transition:background .16s ease-out}
 .switch[aria-pressed=false] span::before{background:linear-gradient(#B9B5A6,#CFCBBD 48%,#FFFEFA 52%);box-shadow:0 0 0 1px #A9A595,0 3px 5px rgba(0,0,0,.28) inset}
 .switch i{font-style:normal;font-size:.92rem;font-weight:700;white-space:nowrap}
-.tip{position:absolute;left:0;top:4.2rem;max-width:6.6rem;line-height:1.45;font-size:.92rem;color:#BAC3E6;pointer-events:none}
 .card{position:absolute;left:0;right:0;bottom:0;max-width:27rem;background:var(--sheet);color:var(--ink);border-top:4px solid var(--seal);padding:1rem 1.1rem 1.1rem;z-index:1}
 .card h2{font-size:1.25rem}.card p{font-size:.94rem;color:var(--soft)}.card blockquote{margin:.6rem 0 .8rem;font-weight:750;font-size:1.08rem;line-height:1.5}
 .card .acts{display:flex;gap:.5rem}.card .acts button{color:var(--ink)}.card [data-do=put]{background:var(--act);border-color:var(--act);color:var(--sheet)!important;flex:1}

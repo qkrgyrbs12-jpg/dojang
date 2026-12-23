@@ -134,7 +134,7 @@ export function lightsPage(d: Data, slug: string, raw: string): Page {
     body: html`<section class="night" data-lights="${JSON.stringify({ slug, name: b.name, week: d.gen.week, asOf: AS_OF.slice(0, 7) })}">
 <header><h1>${b.name}, 문 닫은 ${n(l.gone)}곳</h1><p>불빛 하나가 매장 하나입니다. 스위치를 누르면 2024년 1월부터 문 닫은 곳이 닫은 달에 꺼집니다.</p></header>
 <div class="map"><canvas role="img" aria-label="${b.name} 매장 지도. 같은 내용이 아래 목록에 있습니다."></canvas><p class="clock"><b>2024년 1월</b><span>꺼진 곳 0</span></p>
-<button type="button" class="switch" aria-pressed="true" disabled><span></span><i>불 끄기</i></button><p class="tip" hidden>붉은 점을 누르면 어느 매장인지 나옵니다.</p><div class="card" role="status" hidden></div></div>
+<button type="button" class="switch" aria-pressed="true" disabled><span></span><i>불 끄기</i></button><div class="card" role="status" hidden></div></div>
 <div class="shut"><h2>이름을 대고 물어보세요</h2><p class="area"><label>지역 <select><option value="">전국</option>${areas.map((a) => html`<option>${a}</option>`)}</select></label></p>
 <p class="asked" hidden><b></b> <a href="/ask/${enc(slug)}">상담 중 화면에서 보기</a></p><p class="full" role="status" hidden>질문은 다섯 개까지 넣을 수 있습니다. 하나를 빼고 넣으세요.</p>
 <ol>${gone.slice(0, 12).map(row)}</ol>${gone.length > 12 ? html`<details><summary>나머지 ${n(gone.length - 12)}곳</summary><ol>${gone.slice(12).map(row)}</ol></details>` : ''}

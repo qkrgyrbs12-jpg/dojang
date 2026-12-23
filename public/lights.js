@@ -63,7 +63,7 @@ export function start(store) {
     return;
   }
 
-  const d = JSON.parse(night.dataset.lights), sk = 'dojang:' + d.slug, sw = $('.switch', night), clock = $('.clock b', night), count = $('.clock span', night), card = $('.card', night), area = $('.area select', night), rows = $$('.shut li', night);
+  const d = JSON.parse(night.dataset.lights), sk = 'dojang:' + d.slug, sw = $('.switch', night), clock = $('.clock b', night), count = $('.clock span', night), card = $('.card', night), lead = $('header p', night), intro = lead.textContent, area = $('.area select', night), rows = $$('.shut li', night);
   ({ live, gone } = JSON.parse($('#lights').textContent)); end = nth(d.asOf) + 1;
   const asks = () => store.get(sk)._asks ?? [];
   const put = () => gone.filter((g) => !picked || g[4].startsWith(picked));
@@ -75,8 +75,8 @@ export function start(store) {
     card.innerHTML = `<h2>${esc(label(g))}</h2><p>${esc(g[4])}, ${ym(g[2])} 폐업</p><blockquote>「${esc(question(g))}」</blockquote><p class="acts"><button type="button" data-do="put">${has ? '질문에서 빼기' : '상담 질문에 넣기'}</button><button type="button" data-do="shut">닫기</button></p>`;
     card.hidden = false; draw();
   };
-  const finish = () => { cancelAnimationFrame(raf); t = end; state = 'dark'; say(`${ym(d.asOf)}까지`, put().length); sw.setAttribute('aria-pressed', 'false'); $('i', sw).textContent = '다시 켜기'; $('.tip', night).hidden = !put().length; draw(); };
-  const light = () => { cancelAnimationFrame(raf); t = 0; on = -1; card.hidden = true; state = 'lit'; say('2024년 1월', 0); sw.setAttribute('aria-pressed', 'true'); $('i', sw).textContent = '불 끄기'; $('.tip', night).hidden = true; draw(); };
+  const finish = () => { cancelAnimationFrame(raf); t = end; state = 'dark'; say(`${ym(d.asOf)}까지`, put().length); sw.setAttribute('aria-pressed', 'false'); $('i', sw).textContent = '다시 켜기'; if (put().length) lead.textContent = '붉은 점이 문 닫은 곳입니다. 누르면 어느 매장인지, 무엇을 물을지 나옵니다.'; draw(); };
+  const light = () => { cancelAnimationFrame(raf); t = 0; on = -1; card.hidden = true; state = 'lit'; say('2024년 1월', 0); sw.setAttribute('aria-pressed', 'true'); $('i', sw).textContent = '불 끄기'; lead.textContent = intro; draw(); };
   const run = () => {
     if (calm) return finish();
     state = 'run'; sw.setAttribute('aria-pressed', 'false'); $('i', sw).textContent = '바로 끝까지'; const t0 = performance.now(), list = put().map((g) => nth(g[2]));
