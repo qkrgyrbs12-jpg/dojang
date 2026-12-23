@@ -40,7 +40,7 @@ export function fill(d: Data): Raw {
   const { known, low } = slow(d), a = d.ftc[first.slug]!.stores!.avgSales;
   return html`<section class="open"><form class="fill" action="/bell" method="get" data-week="${d.gen.week}">
 <h1>월 얼마 나온다는 말, 소리로 들어 보세요.</h1>
-<p class="line"><select name="b" aria-label="브랜드">${list.map((b) => html`<option value="${b.slug}" data-avg="${d.ftc[b.slug]!.stores!.avgSales ?? ''}" data-yr="${d.ftc[b.slug]!.stores!.yr}" data-set="${pack(d.ftc[b.slug]!.kind)}" ${b === first ? 'selected' : ''}>${b.name}</option>`)}</select> 본사가<br>월 <input name="m" aria-label="들은 월매출, 만원" placeholder="5,000" inputmode="numeric" autocomplete="off" size="5">만원<br>나온다고 했다.</p>
+<p class="line"><select name="b" aria-label="브랜드">${list.map((b) => html`<option value="${b.slug}" data-avg="${d.ftc[b.slug]!.stores!.avgSales ?? ''}" data-yr="${d.ftc[b.slug]!.stores!.yr}" data-set="${pack(d.ftc[b.slug]!.kind)}" ${b === first ? 'selected' : ''}>${b.name}</option>`)}</select> 본사가<br>월 <input name="m" aria-label="들은 월매출, 만원" placeholder="얼마" inputmode="numeric" autocomplete="off" size="5">만원<br>나온다고 했다.</p>
 <p class="fill-msg" role="status"></p>
 <button class="bell" aria-label="벨을 눌러 주문 소리 듣기">${new Raw(BELL)}</button></form>
 <div class="filed-side"><p class="hint">벨을 누르면 손님이 드는 간격으로 들립니다.</p>
